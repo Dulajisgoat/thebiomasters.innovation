@@ -265,9 +265,9 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 .about-inner{display:flex;flex-direction:column;align-items:center}
 .about-inner p{margin-left:auto;margin-right:auto}
 .about-inner .app-pill{margin:clamp(14px,2.6vh,24px) 0 0}
-.img-placeholder{display:flex;align-items:center;justify-content:center;width:100%;max-width:640px;aspect-ratio:16/7;border-radius:16px;border:1px dashed var(--line);background:var(--paper);text-decoration:none;color:var(--sage);margin:0 0 clamp(20px,3.6vh,36px);transition:background .2s,border-color .2s}
-.img-placeholder:hover{background:var(--stone);border-color:var(--sage)}
-.img-placeholder img{display:block;width:96px;height:96px;object-fit:contain}
+.img-placeholder{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;margin:0 0 clamp(20px,3.6vh,36px)}
+.img-placeholder:hover img{opacity:.85}
+.img-placeholder img{display:block;width:clamp(220px,40vw,360px);height:auto;object-fit:contain;transition:opacity .2s}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -428,7 +428,7 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 <section id="about-chatbot" class="about-mid">
 <div class="w about-inner">
 <a class="img-placeholder" href="/images/icon.png" aria-label="Open icon image">
-<img src="images/icon.png" alt="BioShield icon" width="96" height="96">
+<img src="images/icon.png" alt="BioShield icon">
 </a>
 <h2>BioShield Chatbot</h2>
 <p>A new assistant for night-time light near mangrove coasts. Ask about satellite readings or how the app works, and every answer lists the sources it used.</p>
