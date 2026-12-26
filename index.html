@@ -261,13 +261,15 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 .deck-count{min-width:9ch;text-align:center;font-size:.95rem;font-weight:600;letter-spacing:.04em;margin:0;max-width:none;color:var(--bark)}
 
 /* Middle section: centred stack, sits a little lower on the screen */
+#about-chatbot{background:var(--stone);border-top:0}
 .about-mid{padding-top:clamp(96px,16vh,180px);text-align:center}
 .about-inner{display:flex;flex-direction:column;align-items:center}
 .about-inner p{margin-left:auto;margin-right:auto}
 .about-inner .app-pill{margin:clamp(14px,2.6vh,24px) 0 0}
 .img-placeholder{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;margin:0 0 clamp(20px,3.6vh,36px)}
 .img-placeholder:hover img{opacity:.85}
-.img-placeholder img{display:block;width:clamp(220px,40vw,360px);height:auto;object-fit:contain;transition:opacity .2s}
+.img-placeholder:focus-visible{outline:3px solid var(--sage);outline-offset:8px;border-radius:24px}
+.img-placeholder img{display:block;width:clamp(280px,min(80vw,62vh),640px);height:auto;object-fit:contain;border:0;border-radius:0;box-shadow:none;background:none;outline:none;transition:opacity .2s}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
