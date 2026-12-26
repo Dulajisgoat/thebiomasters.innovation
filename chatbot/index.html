@@ -1,1386 +1,1856 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#262926">
-<link rel="icon" type="image/png" sizes="64x64" href="images/icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-<title>BioShield | Landing page</title>
-<meta name="description" content="Monitor night-time light near mangrove coasts using satellite readings, AI reports and source checks.">
+<link rel="icon" type="image/png" sizes="64x64" href="/images/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+<title>BioSheild | Chatbot</title>
+<meta name="description" content="Chat with the BioSheild assistant about night-time light near mangrove coasts.">
 
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Marcellus&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<script>
+try{var t=localStorage.getItem("biosheild-theme-v1");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}
+</script>
 <style>
-:root{--stone:#EAE7E1;--bark:#262926;--sage:#5C7A67;--paper:color-mix(in srgb,var(--stone) 45%,#fff);--line:color-mix(in srgb,var(--bark) 14%,transparent);color-scheme:light}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--stone);color:var(--bark);font:18px/1.7 Figtree,system-ui,sans-serif}
-h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.15;margin:0 0 28px;overflow-wrap:break-word}
-h1{font-size:clamp(2.2rem,min(6vw,8.5vh),4.2rem)}h2{font-size:clamp(1.9rem,4vw,2.5rem)}h3{font-size:1.4rem}
-p{margin:0 0 26px;max-width:62ch}
-.w{max-width:1240px;margin:auto}
-header,footer{background:var(--bark);color:var(--stone)}
-header{padding:0 24px 32px;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
-header>.w{flex:1;display:flex;flex-direction:column;width:100%}
-nav{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;justify-content:space-between;min-height:clamp(64px,10vh,88px);padding:0;border-bottom:1px solid #eae7e122}
-nav .brand{display:inline-flex;align-items:center;gap:10px;font:1.3rem/1 Marcellus,Georgia,serif;margin:0}
-nav .brand img{display:block;width:28px;height:28px}
-nav a{color:inherit;text-decoration:none;font-size:1rem;line-height:1;display:inline-flex;align-items:center;min-height:44px}
-.hero{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,5vw,88px);align-items:center;padding:clamp(16px,4vh,72px) 0 clamp(16px,3vh,40px)}
-.hero h1{margin-bottom:clamp(14px,2.5vh,28px)}
-.hero p{font-size:clamp(1.05rem,2.2vh,1.25rem);opacity:.85;margin-bottom:clamp(18px,3.5vh,26px)}
-.hero-img{display:block;width:100%}
-.hero-img img{display:block;width:100%;height:min(72vh,620px);height:min(72svh,620px);min-height:240px;object-fit:cover;border-radius:24px;box-shadow:0 40px 80px -40px #000a}
+:root{--surface:#fff;--stone:#EAE7E1;--bark:#262926;--sage:#5C7A67;--paper:color-mix(in srgb,var(--stone) 45%,#fff);--line:color-mix(in srgb,var(--bark) 14%,transparent);--alert:#8a3b2e;--muted:color-mix(in srgb,var(--bark) 62%,transparent);--side:#1f221f;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--stone);color:var(--bark);font:16px/1.6 Figtree,system-ui,sans-serif;overflow:hidden}
+p{margin:0}
+button,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+textarea:focus,textarea:focus-visible{outline:none;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* Each section is one screen, separated by a dividing line */
-section{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:clamp(40px,7vh,96px) 24px;border-top:1px solid var(--bark)}
+/* ---------- Layout: sidebar + main ---------- */
+.app{display:flex;height:100vh;height:100dvh;width:100%}
 
-section>.w{width:100%}
-section:nth-of-type(even){background:var(--paper)}
-section h2{margin-bottom:clamp(18px,3vh,28px)}
-section p{margin-bottom:clamp(14px,2.4vh,26px)}
+.side{flex:0 0 260px;min-width:0;box-shadow:inset -1px 0 0 #eae7e114;background:var(--side);color:#fff;display:flex;flex-direction:column;padding:12px;gap:12px;transition:flex-basis .25s ease,padding .25s ease,opacity .25s ease;overflow:hidden}
+.side.collapsed{flex-basis:0;padding:12px 0;opacity:0}
+.newchat{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border-radius:10px;background:transparent;border:1px solid #eae7e11f;color:#fff;font-weight:600;font-size:.95rem;text-align:left;transition:background .2s}
+.newchat:hover{background:#eae7e11a}
+.newchat svg,.navbtn svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.history-label{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:8px 12px 2px}
+.history{display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.hist-item{display:block;width:100%;padding:9px 12px;border-radius:10px;background:transparent;border:0;color:#fff;text-align:left;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.hist-item:hover{background:#eae7e116;opacity:1}
+.hist-item[aria-current="true"]{background:#eae7e122;opacity:1}
+.side-foot{margin-top:auto;padding:8px 12px;font-size:.78rem;color:#fff;font-family:Marcellus,Georgia,serif}
 
-.box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(26px,4vh,52px) clamp(24px,3vw,44px);margin:clamp(16px,3vh,44px) 0}
-section:nth-of-type(even) .box{background:var(--stone)}
-button,input,.cta,.app-pill,.pill,.file{font:600 1rem/1.2 Figtree,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 28px;border-radius:999px;border:1px solid var(--bark);max-width:100%;text-decoration:none;transition:background .2s,color .2s,transform .2s}
-button,.app-pill,.file{background:var(--bark);color:var(--stone);cursor:pointer;margin:8px 10px 8px 0}
-button:hover:not(:disabled),.app-pill:hover,.file:hover{background:var(--sage);border-color:var(--sage);color:#fff;transform:translateY(-1px)}
-button:disabled{cursor:not-allowed}
-.cta{background:var(--stone);border-color:var(--stone);color:var(--bark);margin:10px 12px 0 0}
-nav .pill{background:var(--stone);border-color:var(--stone);color:var(--bark);margin:0;min-height:44px;padding:10px 24px}
-.cta.alt{background:transparent;color:var(--stone);border-color:#eae7e166}
-input{justify-content:flex-start;background:#fff;color:var(--bark);border-color:var(--line)}
-:focus-visible,#file:focus-visible+label{outline:3px solid var(--sage);outline-offset:3px}
-#file{position:absolute;opacity:0;width:1px;height:1px}
-button.site{display:flex;width:100%;justify-content:space-between;gap:12px;background:var(--paper);color:var(--bark);border-color:var(--line);border-radius:14px;margin:8px 0;text-align:left}
-button.site[aria-pressed=true]{background:var(--sage);border-color:var(--sage);color:#fff}
-.drop{position:relative;max-width:340px;margin:12px 0}
-.drop>button{width:100%;justify-content:space-between;background:#fff;color:var(--bark);border-color:var(--line)}
-.drop>button::after{content:"";width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.drop ul{position:absolute;z-index:5;left:0;right:0;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 40px -16px #26292655}
-.drop li button{width:100%;margin:0;justify-content:flex-start;background:transparent;color:var(--bark);border:0}
-pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere;margin:0 0 18px}
-pre.sample{background:var(--bark);color:var(--stone);border-radius:14px;padding:22px 26px;font-family:ui-monospace,monospace;font-size:.95rem}
-a{color:inherit;text-underline-offset:3px}
-li{margin-bottom:22px}
-ol{padding-left:24px;margin:0 0 8px}
-ol li{margin-bottom:clamp(10px,1.8vh,22px)}
-.note{border-left:3px solid var(--sage);padding:4px 16px;font-size:1rem;margin-top:24px}
-#answer-text{white-space:pre-wrap}#answer-text,#source-list,#check-status{overflow-wrap:anywhere}
+/* Account row, pinned to the bottom of the sidebar */
+.side-account{margin-top:auto;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:12px;background:transparent;border:0;color:#fff;text-align:left;transition:background .2s}
+.side-account:hover{background:#eae7e11a}
+.side-account .avatar{width:32px;height:32px;font-size:.9rem;flex:0 0 32px;background:var(--sage);color:#fff}
+.side-account-text{display:flex;flex-direction:column;min-width:0;gap:1px}
+.side-account-name{font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-account-sub{font-size:.76rem;color:#eae7e199;font-family:Marcellus,Georgia,serif}
 
-/* ---------- Shuffled card deck ---------- */
-.deck-section{overflow-x:clip}
-.deck-stage{
-  --sh:clamp(340px,52vh,440px);
-  --ch:calc(var(--sh)*.76);
-  --cw:calc(var(--ch)*.72);
-  --deck-x:20%;
-  --deck-top:calc(50% - var(--ch)/2);
-  --read-x:40%;
-  --read-w:60%;
-  --spread:90px;
-  --back:repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 11px) var(--bark);
-  position:relative;height:var(--sh);margin-top:clamp(8px,2vh,24px)
-}
-.card{
-  position:absolute;left:calc(var(--deck-x) - var(--cw)/2);top:var(--deck-top);
-  width:var(--cw);height:var(--ch);z-index:var(--z,1);perspective:1400px;
-  transform:translate(var(--tx,0px),var(--ty,0px)) rotate(var(--rot,0deg));
-  transition:left .7s cubic-bezier(.22,.8,.24,1),top .7s cubic-bezier(.22,.8,.24,1),width .7s cubic-bezier(.22,.8,.24,1),height .7s cubic-bezier(.22,.8,.24,1),transform .5s cubic-bezier(.22,.8,.24,1)
-}
-.deck-stage:not(.shuffling) .card:not(.picked):hover{transform:translate(var(--tx,0px),calc(var(--ty,0px) - 12px)) rotate(var(--rot,0deg))}
-.deck-stage.shuffling .card{transition-delay:calc(var(--i,0)*35ms)}
-.deck-stage.spread .card:not(.picked){transform:translate(calc(var(--side,1)*var(--spread)),calc(var(--ty,0px) - 14px)) rotate(calc(var(--side,1)*14deg))}
-.card.picked{left:var(--read-x);top:0;width:var(--read-w);height:100%;z-index:60;transform:none}
-.card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.2,.2,1)}
-.card.picked .card-inner{transform:rotateY(180deg)}
-.card-back,.card-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px}
-button.card-back{width:100%;height:100%;min-height:0;margin:0;padding:0;border:1px solid #eae7e133;background:var(--back);box-shadow:0 18px 30px -18px #000c,0 2px 0 #0003}
-button.card-back:hover:not(:disabled){background:var(--back);transform:none;border-color:var(--sage)}
-.card-back::before{content:"";position:absolute;inset:10px;border:1px solid #eae7e133;border-radius:12px}
-.card-back::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid var(--sage);box-shadow:0 0 0 8px #5c7a6740}
-.card-face{transform:rotateY(180deg);background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--sage);box-shadow:0 30px 60px -30px #0007;padding:clamp(20px,4vh,40px) clamp(20px,3vw,44px);display:flex;flex-direction:column;justify-content:center;overflow:auto}
-.card-no{font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sage);font-weight:600;margin:0 0 10px}
-.card-face h3{font-size:clamp(1.6rem,3vw,2.3rem);margin:0 0 clamp(10px,2vh,20px)}
-.card-face h3:focus{outline:none}
-.card-text{font-size:clamp(1.05rem,2.4vh,1.3rem);line-height:1.6;margin:0 0 clamp(14px,2.5vh,26px)}
-.card-put{align-self:flex-start;margin:0}
-.deck-hint{position:absolute;left:var(--read-x);right:0;top:50%;transform:translateY(-50%);padding-left:clamp(12px,3vw,48px);transition:opacity .4s,visibility .4s}
-.deck-hint.is-off{opacity:0;visibility:hidden}
-.deck-hint h3{font-size:clamp(1.6rem,3vw,2.3rem);margin-bottom:12px}
-.deck-hint p{font-size:clamp(1rem,2.2vh,1.2rem);margin-bottom:16px}
-.deck-hint button{margin:0}
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;height:100%;position:relative}
+.topbar{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;flex:0 0 auto}
+.navbtn{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--bark);display:inline-flex;align-items:center;justify-content:center;transition:background .2s}
+.navbtn:hover{background:var(--line)}
+/* Chevron icon, drawn with CSS only: points right when the dock is closed, and turns to point left when it is open */
+.chev{position:relative;display:block;width:18px;height:18px}
+.chev::before{content:"";position:absolute;left:4.5px;top:4.5px;width:9px;height:9px;border-top:2.5px solid currentColor;border-right:2.5px solid currentColor;border-radius:1px;transform:rotate(45deg);transition:transform .25s ease}
+#toggle[aria-expanded="true"] .chev::before{transform:rotate(225deg)}
 
-/* ---------- Sources you can use: plain lines ---------- */
-.src-list{margin-top:clamp(12px,2.4vh,24px)}
-.src-list p{margin:0 0 clamp(8px,1.6vh,14px);max-width:none;font-size:clamp(1rem,2.3vh,1.1rem);line-height:1.6;font-weight:400}
-.src-list a{font-weight:400;text-decoration:underline;text-underline-offset:3px;color:var(--logo)}
-.src-list a:hover{color:var(--logo-hover)}
+/* Dark mode colours */
+html[data-theme="dark"]{--stone:#181a18;--bark:#EAE7E1;--side:#0f110f;--surface:#262926;--alert:#e39a8b;color-scheme:dark}
+/* Light mode shows a moon: a solid disc with a circle cut from its top right, which leaves a crescent */
+.theme-icon{position:relative;display:block;width:16px;height:16px;border-radius:50%;background:currentColor;-webkit-mask:radial-gradient(circle at 11.5px 4.8px,transparent 7px,#000 7.5px);mask:radial-gradient(circle at 11.5px 4.8px,transparent 7px,#000 7.5px)}
+.theme-icon::before{display:none}
+/* Dark mode shows a sun: a solid core with eight rays, from a ring-shaped mask over a conic gradient */
+html[data-theme="dark"] .theme-icon{width:18px;height:18px;border-radius:0;background:radial-gradient(circle,currentColor 0 4.5px,transparent 5px);-webkit-mask:none;mask:none}
+html[data-theme="dark"] .theme-icon::before{content:"";position:absolute;inset:0;display:block;background:repeating-conic-gradient(currentColor 0deg 10deg,transparent 10deg 45deg);-webkit-mask:radial-gradient(circle,transparent 6px,#000 6.5px 9px,transparent 9.5px);mask:radial-gradient(circle,transparent 6px,#000 6.5px 9px,transparent 9.5px)}
+.topbar .title{font-family:Marcellus,Georgia,serif;font-size:1.15rem}
 
-/* ---------- FAQ dropdowns (CSS animation) ---------- */
-.faq-list{margin-top:clamp(12px,2.4vh,24px);border-top:1px solid var(--line)}
-.faq-item{border-bottom:1px solid var(--line)}
-.faq-item summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:clamp(14px,2.4vh,20px) 0;font:400 clamp(1.1rem,2.4vh,1.25rem)/1.3 Marcellus,Georgia,serif;color:var(--bark);-webkit-tap-highlight-color:transparent;user-select:none;transition:color .25s ease}
-.faq-item summary::-webkit-details-marker{display:none}
-.faq-item summary:hover{color:var(--logo)}
-.faq-item summary:focus-visible{outline:2px solid var(--logo);outline-offset:4px}
-.faq-icon{position:relative;flex:0 0 18px;height:18px}
-.faq-icon::before,.faq-icon::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--logo);border-radius:2px;transition:transform .35s cubic-bezier(.22,1,.36,1)}
-.faq-icon::after{transform:rotate(90deg)}
-.faq-item[open]:not(.is-closing) .faq-icon::after{transform:rotate(0deg)}
-.faq-item summary>span:first-child{transition:transform .35s cubic-bezier(.22,1,.36,1)}
-.faq-item summary:hover>span:first-child{transform:translateX(4px)}
-.faq-item[open]:not(.is-closing) summary{color:var(--logo)}
-.faq-body{overflow:hidden;padding:0 0 clamp(16px,2.6vh,22px)}
-.faq-item[open] .faq-body{animation:faqDown .42s cubic-bezier(.22,1,.36,1) both}
-@keyframes faqDown{from{opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
-.js-faq .faq-item[open] .faq-body{animation:none}
-.faq-body p{margin:0;max-width:64ch;font-size:clamp(1rem,2.3vh,1.1rem);line-height:1.6}
+/* ---------- Conversation ---------- */
+#scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;padding:8px 16px 16px}
+#log{width:100%;max-width:768px;display:flex;flex-direction:column;gap:22px;min-height:100%}
+/* Pushes a short chat down to the input bar, but shrinks to nothing when the chat is long, so the top messages stay reachable */
+#log::before{content:"";flex:1 1 auto;min-height:0}
+#log.is-empty::before{display:none}
 
-/* ---------- How to use the app: one screen ---------- */
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(12px,2.4vh,24px);margin:0 0 clamp(18px,3.5vh,32px)}
-.step{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--sage);border-radius:16px;padding:clamp(18px,3.4vh,30px) clamp(18px,2.4vw,28px);display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px)}
-section:nth-of-type(even) .step{background:var(--stone)}
-.step-no{display:inline-flex;align-items:center;justify-content:center;width:clamp(36px,5vh,44px);height:clamp(36px,5vh,44px);border-radius:50%;background:var(--bark);color:var(--stone);font:1.1rem/1 Marcellus,Georgia,serif}
-.step h3{font-size:clamp(1.2rem,2.4vh,1.45rem);margin:0}
-.step p{font-size:clamp(.95rem,2vh,1.05rem);line-height:1.55;margin:0;max-width:none}
-.howto .app-pill{margin:0}
+.item{display:flex;flex-direction:column;gap:8px;width:100%}
+.item.user{align-items:flex-end}
+.item.bot{align-items:flex-start}
+.bubble-user{max-width:85%;background:color-mix(in srgb,var(--bark) 9%,var(--stone));padding:10px 16px;border-radius:20px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.answer{width:100%;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 2px}
+.answer-error{width:100%;border:1px solid var(--alert);color:var(--alert);background:var(--surface);border-radius:12px;padding:12px 14px;line-height:1.5}
 
-/* ---------- Profile: quality of life list ---------- */
-.profile-list{list-style:none;padding:0;margin:0 0 clamp(14px,2.4vh,22px)}
-.profile-list li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:clamp(10px,1.8vh,16px) 0;border-bottom:1px solid var(--line);margin:0}
-.profile-list li:first-child{border-top:1px solid var(--line)}
-.profile-list li span:last-child{font-size:.92rem;color:var(--sage);font-weight:600}
-.profile-soon{font-family:Marcellus,Georgia,serif;font-size:clamp(1.1rem,2.4vh,1.3rem);margin:clamp(12px,2vh,18px) 0 0}
+.sources{width:100%;font-size:.9rem;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+.sources p{font-weight:600;color:var(--muted);margin:0 0 4px}
+.sources ol{margin:0;padding-left:20px}
+.sources li{margin:0 0 3px}
+.sources a{font-weight:600;color:var(--bark)}
 
-/* ---------- Try the demo layout ---------- */
-.demo-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center}
-.demo-lead{margin-bottom:clamp(10px,2vh,18px)}
-.demo-steps{margin:0 0 clamp(10px,2vh,18px);padding-left:22px}
-.demo-steps li{margin-bottom:clamp(4px,1vh,10px)}
-.demo-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 clamp(12px,2.4vh,20px);padding:0;list-style:none}
-.demo-tabs li{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.88rem}
-.demo-side pre.sample{font-size:.85rem;margin-bottom:12px}
-.demo-side .file{margin:4px 0 8px}
-@media(max-width:800px){.demo-grid{grid-template-columns:1fr}}
+/* New chat: the placeholder sits at the bottom, right above the message box */
+.placeholder{width:100%;max-width:768px;margin:auto auto 20vh;padding:24px 8px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.placeholder img{width:60px;height:60px;border-radius:16px;display:block}
+.placeholder h2{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:clamp(1.6rem,4vw,2.1rem);margin:0;line-height:1.2}
+.placeholder p{color:var(--muted);max-width:100%;font-size:1.02rem}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+button.chip{font:600 .9rem/1.2 Figtree,system-ui,sans-serif;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--bark);transition:background .2s,color .2s,border-color .2s}
+button.chip:hover{background:var(--sage);border-color:var(--sage);color:#fff}
 
-@media(max-width:900px){
-  .hero{grid-template-columns:1fr;align-content:center;padding:12px 0 16px;gap:clamp(16px,3vh,32px)}
-  .hero-img img{height:min(34vh,360px);height:min(34svh,360px);min-height:0}
-}
+/* Thinking animation: opacity only, so scrolling never repaints for it */
+.think{padding:6px 2px;font-weight:600;color:var(--muted);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ---------- Bottom composer ---------- */
+.bottom{flex:0 0 auto;padding:6px 16px 12px;background:var(--stone)}
+.composer{width:100%;max-width:768px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:8px 8px 8px 18px;box-shadow:0 8px 28px -20px #26292699}
+textarea{flex:1 1 auto;resize:none;border:0;outline:0;background:transparent;color:var(--bark);font-size:1rem;line-height:1.5;padding:10px 0;min-height:26px;max-height:200px}
+textarea::placeholder{color:var(--muted)}
+#send{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:var(--bark);color:var(--stone);display:inline-flex;align-items:center;justify-content:center;transition:background .2s,transform .2s}
+#send:hover:not(:disabled){background:var(--sage);color:#fff;transform:translateY(-1px)}
+#send:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.foot{max-width:768px;margin:8px auto 0;text-align:center;font-size:.76rem;color:var(--muted)}
+
+/* Mobile: sidebar slides over the page */
+.scrim{display:none}
 @media(max-width:800px){
-  /* Deck: the picked card covers the whole stage, hint sits under the deck */
-  .deck-stage{--ch:calc(var(--sh)*.68);--deck-x:50%;--deck-top:1%;--read-x:0%;--read-w:100%;--spread:48px}
-  .deck-hint{left:0;right:0;top:auto;bottom:0;transform:none;padding:0;text-align:center}
-  .deck-hint h3{display:none}
-  .deck-hint p{font-size:.95rem;margin:0 auto 4px}
-  /* Steps become a compact 2-column grid */
-  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .step{padding:16px 16px}
-  .step p{font-size:.9rem}
+  .side{position:fixed;z-index:30;top:0;left:0;bottom:0;flex-basis:270px;width:270px;transform:translateX(0);transition:transform .25s ease;box-shadow:0 0 40px #0005}
+  .side.collapsed{flex-basis:270px;padding:12px;opacity:1;transform:translateX(-100%)}
+  .scrim{display:block;position:fixed;inset:0;background:#0006;z-index:20}
+  .scrim[hidden]{display:none!important}
+  #scroll{padding:8px 12px 12px}
+  .bubble-user{max-width:92%}
+  .placeholder h2{font-size:1.6rem}
 }
-@media(max-width:700px){
-  section{padding:48px 20px}
-  nav{gap:10px 20px}
-  nav .brand{flex-basis:100%}
-  .box{padding:32px 26px}
-  .steps{grid-template-columns:1fr;gap:10px}
-  .step{flex-direction:row;align-items:flex-start;flex-wrap:wrap;column-gap:14px}
-  .step-no{flex:0 0 auto}
-  .step h3{flex:1 1 0;margin:4px 0 0}
-  .step p{flex-basis:100%;margin:0}
-  .profile-list li{padding:10px 0}
-}
-/* Short screens (landscape phones, small windows): keep every section on one screen */
-@media(max-height:600px) and (min-width:701px){
-  section{padding:28px 24px}
-  section h2{margin-bottom:12px}
-  section p{margin-bottom:10px}
-  .step{padding:12px 16px}
-  .step p{font-size:.88rem}
-}
+/* Chat rows with a three-dot options button */
+.hist-row{display:flex;align-items:center;border-radius:10px;padding-right:4px}
+.hist-row:hover{background:#eae7e116}
+.hist-row.active{background:#eae7e122}
+.hist-row .hist-item{flex:1 1 auto;min-width:0;background:transparent}
+.hist-row .hist-item:hover{background:transparent}
+.dots{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s,background .2s}
+.dots:hover,.dots[aria-expanded="true"]{background:#eae7e11f}
+.hist-row:hover .dots,.hist-row.active .dots,.dots[aria-expanded="true"]{opacity:1}
+@media(hover:none){.dots{opacity:1}}
 
+/* Options menu: fixed, so the sidebar never cuts it off */
+.menu{position:fixed;z-index:70;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px -14px #000a;padding:6px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;font:600 .95rem/1.2 Figtree,system-ui,sans-serif;color:#b3261e;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:#b3261e14;outline:none}
 
+/* Delete warning */
+.dlg-back{position:fixed;inset:0;z-index:80;background:#26292699;display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg{background:var(--surface);border-radius:18px;padding:24px;max-width:380px;width:100%;box-shadow:0 30px 60px -20px #0009}
+.dlg h3{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:1.4rem;margin:0 0 8px;color:var(--bark)}
+.dlg p{color:var(--muted);margin:0 0 20px;line-height:1.5}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.dlg button{font:600 .95rem/1.2 Figtree,system-ui,sans-serif;min-height:42px;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--bark);cursor:pointer}
+.dlg .danger{background:#b3261e;border-color:#b3261e;color:#fff}
+.dlg .danger:hover{background:#8f1d17;border-color:#8f1d17}
 
-/* Chatbot for BioShield: fits one screen, two columns */
-#chatbot{min-height:100vh;min-height:100svh;display:flex;align-items:center}
-#chatbot .w{width:100%}
-#chatbot h2{margin-bottom:clamp(10px,2vh,18px)}
-#chatbot>.w>p{margin-bottom:clamp(18px,3vh,30px)}
-.chatbot-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);margin-bottom:clamp(18px,3vh,30px)}
-.chatbot-col h3{margin-bottom:10px}
-.chatbot-col p{font-size:clamp(.92rem,1.9vh,1.05rem);line-height:1.6;margin-bottom:0}
-.chatbot-col ul{margin:0;padding-left:22px}
-.chatbot-col li{margin-bottom:10px;font-size:clamp(.92rem,1.9vh,1.05rem);line-height:1.5}
-@media(max-width:800px){
-  #chatbot{min-height:0}
-  .chatbot-grid{grid-template-columns:1fr;gap:20px}
+/* ---------- Snow theme ---------- */
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
+#snow[hidden]{display:none!important}
+.topbar .spacer{flex:1 1 auto}
+#snowBtn{position:relative}
+#snowBtn[aria-pressed="false"]{opacity:.55}
+#snowBtn[aria-pressed="false"]::after{content:"";position:absolute;width:22px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg)}
+body.snow-grab,body.snow-grab *{cursor:grab}
+body.snow-hold,body.snow-hold *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- Sign-in screen ---------- */
+
+:root{
+  --surface:#fff;--stone:#EAE7E1;--bark:#262926;--sage:#5C7A67;
+  --paper:color-mix(in srgb,var(--stone) 45%,#fff);
+  --line:color-mix(in srgb,var(--bark) 14%,transparent);
+  --alert:#8a3b2e;--muted:color-mix(in srgb,var(--bark) 62%,transparent);
+  color-scheme:light;
 }
-
-
-/* Benefits mini card-deck (same pattern as the agencies deck, scaled down) */
-.cb-deck{
-  --sh:clamp(160px,22vh,210px);--ch:calc(var(--sh)*.82);--cw:calc(var(--ch)*.82);
-  --deck-x:26%;--deck-top:calc(50% - var(--ch)/2);--read-x:46%;--read-w:54%;
-  --back:repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 11px) var(--bark);
-  position:relative;height:var(--sh)
+html[data-theme="dark"]{
+  --stone:#181a18;--bark:#EAE7E1;--surface:#262926;--alert:#e39a8b;
+  --paper:#1f221f;color-scheme:dark;
 }
-.cb-card{
-  position:absolute;left:calc(var(--deck-x) - var(--cw)/2);top:var(--deck-top);
-  width:var(--cw);height:var(--ch);z-index:var(--z,1);perspective:1200px;
-  transform:translate(var(--tx,0px),var(--ty,0px)) rotate(var(--rot,0deg));
-  transition:left .6s cubic-bezier(.22,.8,.24,1),top .6s cubic-bezier(.22,.8,.24,1),width .6s cubic-bezier(.22,.8,.24,1),height .6s cubic-bezier(.22,.8,.24,1),transform .45s cubic-bezier(.22,.8,.24,1)
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0; color:var(--bark); font:16px/1.6 Figtree,system-ui,sans-serif;
+  min-height:100dvh; position:relative; overflow-x:hidden;
 }
-.cb-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.2,.2,1)}
-.cb-card.picked .cb-inner{transform:rotateY(180deg)}
-.cb-card.picked{left:var(--read-x);top:0;width:var(--read-w);height:100%;z-index:60;transform:none}
-.cb-back,.cb-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px}
-button.cb-back{width:100%;height:100%;min-height:0;margin:0;padding:0;border:1px solid #eae7e133;background:var(--back);box-shadow:0 12px 22px -14px #000c}
-button.cb-back:hover:not(:disabled){background:var(--back);transform:none;border-color:var(--sage)}
-.cb-back::before{content:"";position:absolute;inset:8px;border:1px solid #eae7e133;border-radius:9px}
-.cb-face{transform:rotateY(180deg);background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--sage);box-shadow:0 20px 40px -24px #0007;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;overflow:auto}
-.cb-no{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sage);font-weight:600;margin:0 0 6px}
-.cb-text{font-size:.9rem;line-height:1.5;margin:0}
-.cb-hint{position:absolute;left:var(--read-x);right:0;top:50%;transform:translateY(-50%);padding-left:16px;transition:opacity .35s,visibility .35s}
-.cb-hint.is-off{opacity:0;visibility:hidden}
-.cb-hint p{font-size:.88rem;color:var(--muted);margin:0;max-width:none}
-.cb-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px}
-button.cb-arrow{flex:0 0 auto;width:38px;height:38px;min-height:0;padding:0;margin:0;border-radius:50%}
-button.cb-arrow svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.cb-count{min-width:8ch;text-align:center;font-size:.82rem;font-weight:600;color:var(--bark);max-width:none;margin:0}
-@media(max-width:800px){
-  .cb-deck{--deck-x:50%;--deck-top:1%;--read-x:0%;--read-w:100%}
-  .cb-hint{left:0;right:0;top:auto;bottom:2px;transform:none;padding:0;text-align:center}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+
+/* Full-screen background */
+.bg{ position:fixed; inset:0; z-index:0; background:var(--stone); }
+.bg img{ width:100%; height:100%; object-fit:cover; display:block; opacity:.55; }
+.bg::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg, color-mix(in srgb,var(--stone) 35%,transparent), color-mix(in srgb,var(--stone) 70%,transparent));
 }
 
-/* Arrows under the agencies deck */
-.deck-nav{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,28px);margin-top:clamp(12px,2.4vh,22px)}
-button.deck-arrow{flex:0 0 auto;width:52px;height:52px;min-height:0;padding:0;margin:0;border-radius:50%}
-button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.deck-count{min-width:9ch;text-align:center;font-size:.95rem;font-weight:600;letter-spacing:.04em;margin:0;max-width:none;color:var(--bark)}
+/* Page content above the background */
+.page{ position:relative; z-index:1; min-height:100dvh; display:grid; place-items:center; padding:20px; }
 
-/* Middle section: centred stack, sits a little lower on the screen */
-.about-mid{padding-top:clamp(96px,16vh,180px);text-align:center}
-.about-inner{display:flex;flex-direction:column;align-items:center}
-.about-inner p{margin-left:auto;margin-right:auto}
-.about-inner .app-pill{margin:clamp(14px,2.6vh,24px) 0 0}
-.img-placeholder{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;margin:0 0 clamp(20px,3.6vh,36px)}
-.img-placeholder:hover img{opacity:.85}
-.img-placeholder img{display:block;width:min(92vw,720px);height:auto;border:0;outline:0;background:none;object-fit:contain;transition:opacity .2s}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* Centred box */
+.box{
+  background:var(--surface); border-radius:26px; padding:40px 30px 34px;
+  width:min(380px,100%); display:flex; flex-direction:column; align-items:center;
+  gap:18px; text-align:center; box-shadow:0 18px 40px -24px #26292699;
+}
+.box .logo{width:96px;height:96px;border-radius:24px;display:block}
+.box h1{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:2rem;margin:0;line-height:1.2}
+
+/* Pill buttons */
+.pill{
+  min-height:48px; padding:12px 28px; border-radius:999px;
+  border:1px solid var(--line); background:var(--bark); color:var(--stone);
+  font-weight:600; font-size:1rem; transition:background .2s,color .2s,border-color .2s;
+}
+.pill:hover:not(:disabled){background:var(--sage);border-color:var(--sage);color:#fff}
+.pill:disabled{opacity:.5;cursor:not-allowed}
+.pill.ghost{background:var(--surface);color:var(--bark)}
+.pill.ghost:hover:not(:disabled){background:var(--sage);border-color:var(--sage);color:#fff}
+
+/* Popup */
+.back{
+  position:fixed; inset:0; z-index:90; background:#26292699;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.back .bg{z-index:0}
+.modal{position:relative;z-index:1;
+  background:var(--surface); border-radius:22px; padding:26px 24px 24px;
+  width:min(400px,100%); box-shadow:0 30px 60px -20px #0009;
+  display:flex; flex-direction:column; gap:18px;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between}
+.modal-head h2{font-family:Marcellus,Georgia,serif;font-weight:400;font-size:1.5rem;margin:0}
+.close{
+  width:36px;height:36px;border-radius:50%;border:0;background:transparent;
+  color:var(--bark);font-size:1.4rem;line-height:1;
+}
+.close:hover{background:var(--line)}
+
+#authForm{display:flex;flex-direction:column;gap:14px}
+#authForm .field{display:flex;flex-direction:column;gap:6px;text-align:left}
+#authForm .field label{font-size:.9rem;font-weight:600;color:var(--muted)}
+#authForm .field input{
+  width:100%; padding:12px 16px; border-radius:14px; border:1px solid var(--line);
+  background:var(--paper); color:var(--bark); font-size:1rem;
+}
+#authForm .field input:focus{outline:2px solid var(--sage);outline-offset:0;border-color:transparent}
+
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pills .pill{width:100%;padding:12px 16px}
+
+.error{
+  border:1px solid var(--alert); color:var(--alert); background:var(--surface);
+  border-radius:12px; padding:10px 14px; font-size:.95rem; text-align:left;
+}
+.notice{
+  border:1px solid var(--sage); color:var(--bark);
+  border-radius:12px; padding:10px 14px; font-size:.95rem; text-align:left;
+}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Sign-in gate: the chat stays hidden until the user is signed in */
+body:not(.authed) .app,
+body:not(.authed) #snow,
+body:not(.authed) .dlg-back { display:none!important; }
+body.authed #loginScreen { display:none; }
+
+/* ---------- Account: profile icon, menu, settings ---------- */
+.avatar{width:36px;height:36px;border-radius:50%;border:0;background:var(--bark);color:var(--stone);font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.avatar:hover,.avatar[aria-expanded="true"]{background:var(--sage);color:#fff}
+/* Profile modal: a big centred box with profile info and a Quality of life dropdown */
+.profile-modal{display:flex;flex-direction:column;gap:18px}
+.profile-info{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px}
+.profile-info .avatar{width:64px;height:64px;font-size:1.5rem}
+.profile-username{font-family:Marcellus,Georgia,serif;font-size:1.2rem;margin:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Quality of life: a labelled dropdown section */
+.qol-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 4px;border:0;background:transparent;font:600 1rem/1.2 Figtree,system-ui,sans-serif;color:var(--bark);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.qol-chevron{position:relative;display:block;width:10px;height:10px;flex:0 0 10px}
+.qol-chevron::before{content:"";position:absolute;left:1px;top:-1px;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s ease}
+.qol-toggle[aria-expanded="true"] .qol-chevron::before{transform:rotate(225deg);top:2px}
+
+/* The dropdown itself animates open/closed with a CSS grid-rows transition */
+.qol-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.qol-collapse.open{grid-template-rows:1fr}
+.qol-collapse>div{overflow:hidden;min-height:0}
+.qol-body{display:flex;flex-direction:column;gap:2px;padding-top:6px}
+.qol-row{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 4px;font-weight:600;font-size:.95rem}
+.switch{position:relative;width:42px;height:24px;flex:0 0 42px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0;transition:background .2s,border-color .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--bark);transition:transform .2s,background .2s}
+.switch[aria-checked="true"]{background:var(--sage);border-color:var(--sage)}
+.switch[aria-checked="true"]::after{transform:translateX(18px);background:#fff}
+
+.profile-foot{display:flex;flex-direction:column;gap:4px}
+.qol-action{width:100%;text-align:left;border:0;background:transparent;padding:10px 8px;border-radius:10px;font:600 .95rem/1.2 Figtree,system-ui,sans-serif;color:var(--bark)}
+.qol-action:hover,.qol-action:focus-visible{background:var(--line);outline:none}
+.qol-action.danger-text{color:#b3261e}
+.qol-action.danger-text:hover,.qol-action.danger-text:focus-visible{background:#b3261e14}
+
+/* New chat icon: a compose mark, drawn with CSS */
+.compose{position:relative;display:block;width:17px;height:17px;flex:0 0 17px;border:1.8px solid currentColor;border-radius:5px;box-sizing:border-box}
+.compose::after{content:"";position:absolute;left:8px;top:3px;width:10px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg)}
+/* Profile picture */
 </style>
 </head>
 
 <body>
-<header>
-<div class="w">
-<nav>
-<b class="brand"><img src="images/icon.png" alt="" width="28" height="28">BioShield</b>
-<a href="#agencies">For agencies</a>
-<a href="#how">How it works</a>
-<a href="#try">Demo</a>
-<a href="#sources">Sources</a>
-<a href="#faq">FAQ</a>
-<a href="#chatbot">Chatbot</a>
-<a class="pill" href="/app">Open app</a>
-</nav>
-
-<div class="hero">
-<div>
-<h1>Catch new coastal light early</h1>
-<p>Spot brighter night skies near mangroves and decide where to look first.</p>
-<a class="cta" href="#try">Try the demo</a>
-<a class="cta alt" href="#how">How it works</a>
+<div id="loginScreen">
+<div class="bg">
+  <img src="/images/background.png" alt="">
 </div>
 
-<div class="hero-img">
-<img src="images/main.png" alt="Night view of a mangrove coast">
-</div>
-</div>
-</div>
-</header>
+<main class="page">
+  <section class="box">
+    <img class="logo" src="/images/icon.png" alt="BioSheild logo">
+    <h1>BioSheild</h1>
 
-<main>
+    <button type="button" class="pill" id="authOpenBtn">Login/Register</button>
 
-<!-- Screen 1: agencies, shuffled card deck -->
-<section class="deck-section">
-<div class="w">
-<h2 id="agencies">Made for marine agencies</h2>
-<p>Pick a card from the deck to see how BioShield helps marine teams.</p>
+    <div class="back" id="authModal" hidden>
+<div class="bg"><img src="/images/background.png" alt=""></div>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="modal-head">
+          <h2 id="authModalTitle">Welcome</h2>
+          <button type="button" class="close" id="authCloseBtn" aria-label="Close">×</button>
+        </div>
 
-<div class="deck-stage" id="deck">
+        <form id="authForm" novalidate>
+          <div class="field">
+            <label for="authUsername">Username</label>
+            <input id="authUsername" autocomplete="username" maxlength="20">
+          </div>
 
-<div class="card">
-<div class="card-inner">
-<button type="button" class="card-back" aria-label="Pick a card"></button>
-<div class="card-face" inert aria-hidden="true">
-<p class="card-no">Card 1 of 5</p>
-<h3 tabindex="-1">Choose where to look first</h3>
-<p class="card-text">No team can watch every stretch of coast at night. BioShield helps you choose where to look first.</p>
-<button type="button" class="card-put">Put back in the deck</button>
-</div>
-</div>
-</div>
+          <div class="field">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" type="password" autocomplete="current-password" maxlength="72">
+          </div>
 
-<div class="card">
-<div class="card-inner">
-<button type="button" class="card-back" aria-label="Pick a card"></button>
-<div class="card-face" inert aria-hidden="true">
-<p class="card-no">Card 2 of 5</p>
-<h3 tabindex="-1">Find the area</h3>
-<p class="card-text">Flag coasts that have become noticeably brighter, by comparing an earlier reading with a recent one for each mangrove site.</p>
-<button type="button" class="card-put">Put back in the deck</button>
-</div>
-</div>
-</div>
+          <p class="error" id="authError" role="alert" hidden></p>
+          <p class="notice" id="authNotice" role="status" hidden></p>
 
-<div class="card">
-<div class="card-inner">
-<button type="button" class="card-back" aria-label="Pick a card"></button>
-<div class="card-face" inert aria-hidden="true">
-<p class="card-no">Card 3 of 5</p>
-<h3 tabindex="-1">Confirm on the ground</h3>
-<p class="card-text">Check the light colour before acting on a satellite number alone. The sensor cannot tell colours apart, so a person confirms it.</p>
-<button type="button" class="card-put">Put back in the deck</button>
-</div>
-</div>
-</div>
-
-<div class="card">
-<div class="card-inner">
-<button type="button" class="card-back" aria-label="Pick a card"></button>
-<div class="card-face" inert aria-hidden="true">
-<p class="card-no">Card 4 of 5</p>
-<h3 tabindex="-1">Act on a short report</h3>
-<p class="card-text">Get a plain-English draft you can review and download as PDF, Word or PowerPoint. Check it against the readings before sharing.</p>
-<button type="button" class="card-put">Put back in the deck</button>
-</div>
-</div>
-</div>
-
-<div class="card">
-<div class="card-inner">
-<button type="button" class="card-back" aria-label="Pick a card"></button>
-<div class="card-face" inert aria-hidden="true">
-<p class="card-no">Card 5 of 5</p>
-<h3 tabindex="-1">A starting rule</h3>
-<p class="card-text">A site is flagged if it is at least 30% brighter and reads at least 1 nW/cm²/sr. This is a starting rule, not a scientific standard.</p>
-<button type="button" class="card-put">Put back in the deck</button>
-</div>
-</div>
-</div>
-
-<div class="deck-hint" id="deck-hint">
-<h3>Pick a card</h3>
-<p>Choose a card and read it. Put it back and the deck reshuffles.</p>
-<button type="button" id="shuffle">Shuffle the deck</button>
-</div>
-
-</div>
-
-<div class="deck-nav" role="group" aria-label="Browse the cards">
-<button type="button" class="deck-arrow" id="deck-prev" aria-label="Previous card">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-</button>
-<p class="deck-count" id="deck-count" role="status" aria-live="polite">5 cards</p>
-<button type="button" class="deck-arrow" id="deck-next" aria-label="Next card">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-</button>
-</div>
-</div>
-</section>
-
-<!-- Screen 2: how it works -->
-<section>
-<div class="w">
-<h2 id="how">How it works</h2>
-<ol>
-<li><b>Collect.</b> Get night-light readings for a mangrove area, from an earlier period and a recent one.</li>
-<li><b>Load.</b> Upload a CSV in the app. It is read in your browser.</li>
-<li><b>Compare.</b> A site is flagged if it is at least 30% brighter and reads at least 1 nW/cm²/sr. This is a starting rule, not a scientific standard.</li>
-<li><b>Check colour.</b> A person confirms the light colour, since the satellite sensor cannot tell colours apart.</li>
-<li><b>Report.</b> AI writes a short draft you can download as PDF, Word or PowerPoint.</li>
-</ol>
-</div>
-</section>
-
-<!-- Screen 3: AI report -->
-<section>
-<div class="w">
-<h2 id="report">AI report</h2>
-<p>Reports are made in the app. Your readings go to a secure Cloudflare Worker, which calls Groq AI with a private key.</p>
-
-<div class="box">
-<h3>Make a report in the app</h3>
-<ol>
-<li><b>Load readings.</b> Use the sample sites or upload your CSV.</li>
-<li><b>Review flags.</b> The app marks each site as brighter or not.</li>
-<li><b>Generate.</b> Press <b>Generate a Report</b>, then check it and download.</li>
-</ol>
-<p class="note">The report is an AI draft. Check it against the readings and colour check before sharing.</p>
-<a class="app-pill" href="/app">Open the app</a>
-</div>
-</div>
-</section>
-
-<!-- Screen: About the chatbot -->
-<section id="about-chatbot" class="about-mid">
-<div class="w about-inner">
-<a class="img-placeholder" href="/images/icon.png" aria-label="Open icon image">
-<img src="images/icon.png" alt="BioShield icon">
-</a>
-<h2>BioShield Chatbot</h2>
-<p>A new assistant for night-time light near mangrove coasts. Ask about satellite readings or how the app works, and every answer lists the sources it used.</p>
-<a class="app-pill" href="#chatbot">Explore the new chatbot</a>
-</div>
-</section>
-
-<!-- Screen: Chatbot for BioShield -->
-<section id="chatbot">
-<div class="w">
-<h2>Chatbot for BioShield</h2>
-<p>A chatbot that answers questions about night-time light near mangrove coasts, satellite readings and how the app works. Every answer lists the web sources it used, so you can check them before you rely on a figure.</p>
-
-<div class="chatbot-grid">
-<div class="chatbot-col">
-<h3>Why is it built?</h3>
-<div class="cb-deck" id="whyDeck">
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">1 of 3</p>
-<p class="cb-text">Reading satellite data and research pages takes time.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">2 of 3</p>
-<p class="cb-text">This is a student project without a research team behind it.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">3 of 3</p>
-<p class="cb-text">The chatbot gives a quick, plain-English starting point, with sources attached so nothing is taken on trust.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-hint" id="whyHint">
-<p>Pick a card to see why it was built.</p>
-</div>
-
-</div>
-<div class="cb-nav" role="group" aria-label="Browse why it was built">
-<button type="button" class="cb-arrow" id="whyPrev" aria-label="Previous reason">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-</button>
-<p class="cb-count" id="whyCount" role="status" aria-live="polite">3 reasons</p>
-<button type="button" class="cb-arrow" id="whyNext" aria-label="Next reason">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-</button>
-</div>
-</div>
-
-<div class="chatbot-col">
-<h3>Benefits</h3>
-<div class="cb-deck" id="cbDeck">
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">1 of 4</p>
-<p class="cb-text">Explains light pollution and satellite data in plain English.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">2 of 4</p>
-<p class="cb-text">Gives step-by-step help with the app, such as preparing a CSV.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">3 of 4</p>
-<p class="cb-text">Lists the web sources behind each answer, so you can check them.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-card">
-<div class="cb-inner">
-<button type="button" class="cb-back" aria-label="Pick a card"></button>
-<div class="cb-face" inert aria-hidden="true">
-<p class="cb-no">4 of 4</p>
-<p class="cb-text">Saves your chats in your own browser, with nothing sent to an agency.</p>
-</div>
-</div>
-</div>
-
-<div class="cb-hint" id="cbHint">
-<p>Pick a card to see a benefit.</p>
-</div>
-
-</div>
-<div class="cb-nav" role="group" aria-label="Browse the benefits">
-<button type="button" class="cb-arrow" id="cbPrev" aria-label="Previous benefit">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-</button>
-<p class="cb-count" id="cbCount" role="status" aria-live="polite">4 benefits</p>
-<button type="button" class="cb-arrow" id="cbNext" aria-label="Next benefit">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-</button>
-</div>
-</div>
-</div>
-
-<a class="app-pill" href="/chatbot">Open the chatbot</a>
-<p class="note">Student prototype. The chatbot can be wrong, so check the sources before you use any figure.</p>
-</div>
-</section>
-
-<!-- Screen: Accounts and profile -->
-<section id="accounts">
-<div class="w">
-<h2>Accounts</h2>
-<p>New users get their own username and password. Log out whenever you like, then log back in at any time with the same details.</p>
-
-
-<div class="box">
-<h3>Your profile</h3>
-<p>Your profile holds your settings and features.</p>
-<h3 style="font-size:1.15rem;margin-bottom:14px">Quality of Life</h3>
-<ul class="profile-list">
-<li><span>Dark and light mode switcher</span><span>Included</span></li>
-<li><span>Snow theme, on or off</span><span>Included</span></li>
-</ul>
-<p class="profile-soon"><b>New features are incoming in your profile.</b></p>
-</div>
-</div>
-</section>
-
-<!-- Screen 4: try the demo -->
-<section>
-<div class="w demo-grid">
-<div class="demo-copy">
-<h2 id="try">Try the demo</h2>
-<p class="demo-lead">This is only a demo. It shows how the BioShield app at <code>/app</code> looks and works, using made-up sample sites. Nothing is sent to any agency.</p>
-<ol class="demo-steps">
-<li><b>Load readings.</b> Upload a CSV with site, before and now columns, or use the sample sites.</li>
-<li><b>Pick a site.</b> It is flagged if it is at least 30% brighter and at least 1 nW/cm²/sr.</li>
-<li><b>Confirm colour.</b> Record the light colour seen in a night photo or field visit.</li>
-<li><b>Review in the app.</b> Check the map, threat scan, source check, agencies and AI report.</li>
-<li><b>Draft and send.</b> Edit the email draft, then send it yourself.</li>
-</ol>
-<ul class="demo-tabs" aria-label="App sections">
-<li>Readings</li><li>Map</li><li>Threat scan</li><li>Source check</li><li>AI report</li><li>Agencies</li><li>Email draft</li><li>About</li>
-</ul>
-<a class="app-pill" href="/app">Open the full app</a>
-</div>
-
-<div class="demo-side">
-<p>Your CSV needs these columns. <code>lat</code> and <code>lon</code> are optional.</p>
-<pre class="sample">site,before,now,lat,lon
-"Khor Kalba, Sharjah",2.1,4.8,25.01,56.36
-"Eastern Mangroves, Abu Dhabi",3.0,3.2,24.45,54.44
-"Ras Al Khor, Dubai",0.4,0.7,25.19,55.33</pre>
-
-<input type="file" id="file" accept=".csv,text/csv"><label class="file" for="file">Upload CSV</label>
-<p id="msg" role="status" aria-live="polite"></p>
-</div>
-</div>
-</section>
-
-<!-- Screen 5: try the demo, part 2 -->
-<section>
-<div class="w">
-<h2>Check a site</h2>
-<p>Select a site, then confirm its light colour.</p>
-
-<div id="list"><button type="button" class="site" aria-pressed="true"><span>Khor Kalba, Sharjah</span><span>⚠ Brighter</span></button><button type="button" class="site" aria-pressed="false"><span>Eastern Mangroves, Abu Dhabi</span><span>No flag</span></button><button type="button" class="site" aria-pressed="false"><span>Ras Al Khor, Dubai</span><span>No flag</span></button></div>
-
-<div class="box">
-<p><b>Light colour check</b></p>
-<select id="colour" hidden><option value="">Not checked yet</option><option value="white">White or blue-white</option><option value="warm">Yellow or amber</option></select>
-<div class="drop"><button type="button" id="drop-btn" aria-expanded="false"></button><ul id="drop-list" hidden></ul></div>
-<p id="status" class="note" role="status" aria-live="polite"></p>
-<p class="note">Student prototype. Place names are real, but brightness values are made-up examples. Nothing is sent to any agency.</p>
-</div>
-</div>
-</section>
-
-<!-- Screen 7: live source check -->
-<section>
-<div class="w">
-<h2>Live source check</h2>
-<p>Paste a public webpage. Tavily retrieves its content and Groq AI summarises the relevant findings.</p>
-
-<input type="url" id="src-url" placeholder="https://example.com/research-page" aria-label="Source URL" style="width:100%" autocomplete="url">
-
-<p style="margin-top:20px">
-<button id="check-btn" type="button">Analyse source with AI</button>
-</p>
-
-<p id="check-status" role="status"></p>
-
-<div class="box" id="live-answer" hidden>
-<h3>AI source summary</h3>
-<p id="answer-text"></p>
-
-<h3>Where this came from</h3>
-<ul id="source-list"></ul>
-
-<p class="note">Always open and verify the original source. AI summaries can make mistakes.</p>
-</div>
-</div>
-</section>
-
-<!-- Screen: Sources you can use -->
-<section>
-<div class="w">
-<h2 id="sources">Sources you can use</h2>
-<p>Official night-light, mangrove and fire data. Open each one and check the original before you use any figure.</p>
-
-<div class="src-list">
-<p><a href="https://www.earthdata.nasa.gov/data/projects/black-marble" target="_blank" rel="noopener">NASA Black Marble</a>: Daily, monthly and yearly night-light data.</p>
-<p><a href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener">NASA Worldview</a>: Satellite layers on a map.</p>
-<p><a href="https://eogdata.mines.edu/products/vnl/" target="_blank" rel="noopener">Earth Observation Group</a>: Night-light composites.</p>
-<p><a href="https://www.globalmangrovewatch.org/" target="_blank" rel="noopener">Global Mangrove Watch</a>: Where mangroves are.</p>
-<p><a href="https://eol.jsc.nasa.gov/" target="_blank" rel="noopener">Astronaut photography</a>: Colour photos from the space station, where available.</p>
-<p><a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a>: Fire and thermal hotspots. These do not directly measure light pollution.</p>
-</div>
-</div>
-</section>
-
-<!-- Screen: FAQ -->
-<section id="faq">
-<div class="w">
-<h2>FAQ</h2>
-<div class="faq-list">
-<details class="faq-item"><summary><span>What does the app do?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>It loads night-light readings from a CSV, flags sites that have become at least 30% brighter and read at least 1 nW/cm²/sr, lets you check the light colour, and writes a short AI report you can download as PDF, Word or PowerPoint.</p></div></details>
-<details class="faq-item"><summary><span>What CSV format do I need?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>Use three columns: <b>site</b>, <b>before</b> and <b>now</b>. Optional <b>lat</b> and <b>lon</b> columns let the threat scan check nearby satellite hotspot data. Files must be under 2 MB.</p></div></details>
-<details class="faq-item"><summary><span>Is my data sent anywhere?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>Your CSV is read in your browser. Only the readings you choose are sent to the server when you request an AI report or threat scan. In the demo, nothing is sent to any agency.</p></div></details>
-<details class="faq-item"><summary><span>Is the demo data real?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>The place names are real, but the brightness readings are made-up examples. They are not measurements of those sites.</p></div></details>
-<details class="faq-item"><summary><span>What does the source check do?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>Paste a public HTTPS webpage. Tavily retrieves its content and Groq AI summarises the relevant findings, including limitations. Always open the original page to verify the summary.</p></div></details>
-<details class="faq-item"><summary><span>Why is a colour check needed?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>The main night-light sensor cannot tell white light from other colours. A person checks the colour from a night photo or field visit before anyone acts on a brightness reading alone.</p></div></details>
-<details class="faq-item"><summary><span>Does the chatbot save my chats?</span><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>Chats are saved only in your own browser. They are not sent to an agency. You can delete any chat from its three-dot menu, and a deleted chat cannot be recovered.</p></div></details>
-</div>
-</div>
-</section>
-
+          <div class="pills">
+            <button type="button" class="pill" id="authLoginBtn">Login</button>
+            <button type="button" class="pill ghost" id="authRegisterBtn">Register</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </section>
 </main>
+</div>
+<div class="app">
+
+  <aside class="side collapsed" id="side" aria-label="Chats">
+    <button type="button" class="newchat" id="newChat">
+      <span class="compose" aria-hidden="true"></span>
+      New chat
+    </button>
+    <p class="history-label">Recent</p>
+    <nav class="history" id="history" aria-label="Recent chats"></nav>
+    <button type="button" class="side-account" id="profileBtn" aria-haspopup="dialog" aria-expanded="false">
+      <span class="avatar" id="profileAvatarSide" aria-hidden="true">?</span>
+      <span class="side-account-text">
+        <span class="side-account-name" id="profileNameSide"></span>
+        <span class="side-account-sub">BioSheild</span>
+      </span>
+    </button>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="navbtn" id="toggle" aria-label="Open chats dock" aria-expanded="false">
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+      <span class="title">BioSheild</span>
+      <span class="spacer"></span>
+      <button type="button" class="navbtn" id="snowBtn" aria-pressed="true" aria-label="Turn snow off" title="Snow on/off. Swipe through a snow pile to make a snowball. Let go while moving to throw it.">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.5l3.4.9-.9 3.4M21 13.5l-3.4-.9.9-3.4M3 13.5l3.4-.9-.9-3.4M21 10.5l-3.4.9.9 3.4"/></svg>
+      </button>
+      <button type="button" class="navbtn" id="themeBtn" aria-label="Switch to dark mode" title="Dark mode">
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <main id="scroll" aria-label="Conversation">
+      <div id="log" role="log" aria-live="polite" aria-relevant="additions">
+        <div class="placeholder" id="placeholder">
+          <img src="/images/icon.png" alt="" width="60" height="60">
+          <h2>How can I help?</h2>
+          <p>Ask about night-time light near mangrove coasts, satellite readings, or how the app works.</p>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="bottom">
+      <form class="composer" id="form">
+        <label for="q" class="sr">Message</label>
+        <textarea id="q" rows="1" maxlength="1000" placeholder="Message BioSheild" autocomplete="off"></textarea>
+        <button type="submit" id="send" aria-label="Send message">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+      <p class="foot">AI answers can be wrong. Check the sources before you use any figure.</p>
+    </div>
+  </div>
+</div>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="back" id="profileModal" hidden>
+  <section class="modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-head">
+      <h2 id="profileModalTitle">Profile</h2>
+      <button type="button" class="close" id="profileCloseBtn" aria-label="Close">×</button>
+    </div>
+
+    <div class="profile-info">
+      <div class="avatar" id="profileBigAvatar" aria-hidden="true">?</div>
+      <p class="profile-username" id="profileName"></p>
+    </div>
+
+    <div>
+      <button type="button" class="qol-toggle" id="qolToggle" aria-expanded="false" aria-controls="qolBody">
+        <span>Quality of life</span>
+        <span class="qol-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="qol-collapse" id="qolCollapse"><div>
+        <div class="qol-body" id="qolBody">
+          <div class="qol-row">
+            <span>Dark mode</span>
+            <button type="button" class="switch" id="qolDark" role="switch" aria-checked="false" aria-label="Dark mode"></button>
+          </div>
+          <div class="qol-row">
+            <span>Snow</span>
+            <button type="button" class="switch" id="qolSnow" role="switch" aria-checked="true" aria-label="Snow"></button>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="profile-foot">
+      <button type="button" class="qol-action" id="logoutBtn">Log out</button>
+      <button type="button" class="qol-action danger-text" id="settingsClear">Delete all chats</button>
+    </div>
+  </section>
+</div>
+
+<div class="dlg-back" id="dlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">Delete this chat?</h3>
+    <p>The data in this chat will be lost forever. This cannot be undone.</p>
+    <div class="row">
+      <button type="button" id="dlgCancel">Cancel</button>
+      <button type="button" class="danger" id="dlgDelete">Delete chat</button>
+    </div>
+  </div>
+</div>
 
 <script>
 "use strict";
 
-// Cloudflare Worker endpoint. Never put private API keys in this file.
-const SERVER_URL =
-  "https://biosheild-worker.codexdeveloper83.workers.dev/api/sources";
+// The Groq and Tavily keys are Worker secrets. They never appear in this page.
+const WORKER_BASE = "https://biosheild-worker.codexdeveloper83.workers.dev";
+const CHAT_URL = WORKER_BASE + "/api/chat";
+const TITLE_URL = WORKER_BASE + "/api/title";
 
-const MAX_CSV_SIZE = 2 * 1024 * 1024;
+const CHAT_KEY_PREFIX = "biosheild-chats-v1:";   // one saved list per account
+let currentUser = null;                          // lowercase username, set after sign-in
+const DEFAULT_TITLE = "New chat";
+const MAX_CHATS = 50;
+const MAX_CHARS = 1000;
+const HISTORY_LIMIT = 10;
+const TIMEOUT_MS = 90000;
 
-let sites = [
-  {n:"Khor Kalba, Sharjah",b:2.1,c:4.8},
-  {n:"Eastern Mangroves, Abu Dhabi",b:3.0,c:3.2},
-  {n:"Ras Al Khor, Dubai",b:0.4,c:0.7}
+const SUGGESTIONS = [
+  "What is artificial light at night?",
+  "What does NASA FIRMS detect?",
+  "Why is a colour check needed?",
+  "How do I prepare a CSV for the app?"
 ];
 
-let i = 0;
+const THINK_STEPS = [
+  "Thinking what to say…",
+  "Searching the web…",
+  "Checking the sources…",
+  "Writing a clear answer…"
+];
 
 const $ = id => document.getElementById(id);
+const side = $("side");
+const scrim = $("scrim");
+const historyList = $("history");
+const scroll = $("scroll");
+const log = $("log");
+const placeholder = $("placeholder");
+const form = $("form");
+const q = $("q");
+const send = $("send");
+const chips = $("chips");
 
-const flag = s => s.c >= 1 && s.c >= s.b * 1.3;
+let chats = [];
+let current = null;
+let busy = false;
+let nextId = 1;
 
-function draw() {
-  $("list").textContent = "";
+/* ---------- Saving in this browser (localStorage) ---------- */
 
-  sites.forEach((s,k) => {
-    const e = document.createElement("button");
-
-    e.type = "button";
-    e.className = "site";
-    e.setAttribute("aria-pressed", k === i ? "true" : "false");
-
-    for (const t of [
-      s.n,
-      flag(s) ? "⚠ Brighter" : "No flag"
-    ]) {
-      const x = document.createElement("span");
-      x.textContent = t;
-      e.append(x);
-    }
-
-    e.onclick = () => {
-      i = k;
-      $("colour").value = s.colour || "";
-      draw();
-    };
-
-    $("list").append(e);
-  });
-
-  const s = sites[i];
-  const col = $("colour").value;
-
-  const status = !flag(s)
-    ? "No alert. Keep monitoring."
-    : col === "white"
-      ? "ALERT: brighter, and white light observed."
-      : col === "warm"
-        ? "Brighter, but the light seen is warm. Keep monitoring."
-        : "Possible problem. Colour check needed.";
-
-  $("status").textContent = "Status: " + status;
-  syncDrop();
+function isItem(i) {
+  return i && typeof i === "object" &&
+    ["user", "bot", "error"].includes(i.kind) &&
+    typeof i.text === "string";
 }
 
-// Custom dropdown
-function syncDrop(){ $("drop-btn").textContent = $("colour").selectedOptions[0].text; }
-function openDrop(open){ $("drop-list").hidden = !open; $("drop-btn").setAttribute("aria-expanded", open); }
-for (const o of $("colour").options) {
-  const li = document.createElement("li"), b = document.createElement("button");
-  b.type = "button"; b.textContent = o.text;
-  b.onclick = () => { $("colour").value = o.value; $("colour").onchange(); openDrop(false); $("drop-btn").focus(); };
-  li.append(b); $("drop-list").append(li);
-}
-$("drop-btn").onclick = () => openDrop($("drop-list").hidden);
-document.addEventListener("click", e => { if (!e.target.closest(".drop")) openDrop(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") openDrop(false); });
-
-$("colour").onchange = () => {
-  sites[i].colour = $("colour").value;
-  draw();
-};
-
-// CSV parser: supports quoted fields and commas inside quotes.
-function parseCSV(text) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let quoted = false;
-
-  text = text.replace(/^\uFEFF/, "");
-
-  for (let p = 0; p < text.length; p++) {
-    const char = text[p];
-
-    if (quoted) {
-      if (char === '"') {
-        if (text[p + 1] === '"') {
-          field += '"';
-          p++;
-        } else {
-          quoted = false;
-        }
-      } else {
-        field += char;
-      }
-      continue;
-    }
-
-    if (char === '"' && field === "") {
-      quoted = true;
-    } else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else if (char !== "\r") {
-      field += char;
-    }
-  }
-
-  if (quoted) {
-    throw new Error("CSV contains an unclosed quotation mark.");
-  }
-
-  row.push(field);
-
-  if (row.some(value => value.trim() !== "")) {
-    rows.push(row);
-  }
-
-  return rows;
+function cleanChat(c) {
+  if (!c || typeof c.id !== "number" || typeof c.title !== "string") return null;
+  const items = Array.isArray(c.items) ? c.items.filter(isItem) : [];
+  const history = Array.isArray(c.history)
+    ? c.history.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    : [];
+  return { id: c.id, title: c.title.slice(0, 80), items, history };
 }
 
-function parseNumber(value,label) {
-  const raw = String(value ?? "").trim();
-  const n = Number(raw);
-
-  if (raw === "" || !Number.isFinite(n)) {
-    throw new Error(`Invalid ${label} value.`);
-  }
-
-  return n;
+function fallbackTitle(message) {
+  return message.length > 36 ? message.slice(0, 36) + "…" : message;
 }
 
-function parseSiteRows(text) {
-  const rows = parseCSV(text);
-
-  if (rows.length < 2) {
-    throw new Error("CSV needs a header and at least one site.");
+function save() {
+  if (!currentUser) return;
+  try {
+    localStorage.setItem(CHAT_KEY_PREFIX + currentUser, JSON.stringify({
+      chats,
+      currentId: current ? current.id : null,
+      nextId
+    }));
+  } catch {
+    // Storage is full or blocked. The chat still works for this visit.
   }
-
-  const header = rows[0].map(v => v.trim().toLowerCase());
-
-  const siteIndex = header.indexOf("site");
-  const beforeIndex = header.indexOf("before");
-  const nowIndex = header.indexOf("now");
-
-  if (siteIndex < 0 || beforeIndex < 0 || nowIndex < 0) {
-    throw new Error("Required CSV headers: site,before,now.");
-  }
-
-  const result = [];
-
-  for (let r = 1; r < rows.length; r++) {
-    const values = rows[r];
-
-    if (values.every(v => v.trim() === "")) continue;
-
-    const name = (values[siteIndex] || "").trim();
-
-    if (!name) {
-      throw new Error(`Row ${r + 1}: site name is missing.`);
-    }
-
-    const before = parseNumber(values[beforeIndex],"before");
-    const now = parseNumber(values[nowIndex],"now");
-
-    if (before < 0 || now < 0) {
-      throw new Error(`Row ${r + 1}: brightness cannot be negative.`);
-    }
-
-    result.push({
-      n:name,
-      b:before,
-      c:now,
-      colour:""
-    });
-  }
-
-  if (!result.length) {
-    throw new Error("No usable site rows were found.");
-  }
-
-  return result;
 }
 
-$("file").addEventListener("change",async event => {
-  const file = event.target.files?.[0];
+function load() {
+  chats = [];
+  current = null;
+  if (!currentUser) return;
+  try {
+    const raw = localStorage.getItem(CHAT_KEY_PREFIX + currentUser);
+    if (!raw) return;
 
-  if (!file) return;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.chats)) return;
 
-  if (file.size > MAX_CSV_SIZE) {
-    $("msg").textContent = "The CSV is too large. Please use a file smaller than 2 MB.";
-    event.target.value = "";
+    chats = data.chats.map(cleanChat).filter(Boolean).slice(0, MAX_CHATS);
+
+    // A chat that was still waiting for its name gets one from its first message
+    for (const c of chats) {
+      const first = c.items.find(i => i.kind === "user");
+      if (c.title === DEFAULT_TITLE && first) c.title = fallbackTitle(first.text);
+    }
+
+    nextId = Math.max(Number(data.nextId) || 1, ...chats.map(c => c.id + 1));
+    current = chats.find(c => c.id === data.currentId) || chats[0] || null;
+  } catch {
+    chats = [];
+    current = null;
+  }
+}
+
+/* ---------- Chats ---------- */
+
+function makeChat() {
+  return { id: nextId++, title: DEFAULT_TITLE, items: [], history: [] };
+}
+
+function newChat() {
+  if (busy) return;
+
+  // Do not pile up empty chats
+  if (current && current.items.length === 0) {
+    closeSide();
+    q.focus();
     return;
   }
 
-  try {
-    const text = await file.text();
-    const rows = parseSiteRows(text);
+  current = makeChat();
+  chats.unshift(current);
+  if (chats.length > MAX_CHATS) chats.length = MAX_CHATS;
 
-    sites = rows;
-    i = 0;
+  renderChat();
+  renderHistory();
+  save();
+  closeSide();
+  q.focus();
+}
 
-    $("colour").value = "";
+function openChat(id) {
+  if (busy) return;
+  const c = chats.find(x => x.id === id);
+  if (!c) return;
 
-    draw();
+  current = c;
+  renderChat();
+  renderHistory();
+  save();
+  closeSide();
+}
 
-    $("msg").textContent =
-      `Loaded ${rows.length} sites from ${file.name}. To make an AI report or threat scan, open the app.`;
+function renderHistory() {
+  closeMenu();
+  historyList.textContent = "";
+  for (const c of chats) {
+    const row = document.createElement("div");
+    row.className = "hist-row" + (c === current ? " active" : "");
 
-  } catch (error) {
-    $("msg").textContent =
-      error.message || "Could not read the CSV file.";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hist-item";
+    b.textContent = c.title;
+    b.setAttribute("aria-current", c === current ? "true" : "false");
+    b.addEventListener("click", () => openChat(c.id));
+
+    const dots = document.createElement("button");
+    dots.type = "button";
+    dots.className = "dots";
+    dots.setAttribute("aria-label", "Options for " + c.title);
+    dots.setAttribute("aria-haspopup", "menu");
+    dots.setAttribute("aria-expanded", "false");
+    dots.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+    dots.addEventListener("click", e => {
+      e.stopPropagation();
+      if (busy) return;
+      if (menuChat === c && !menu.hidden) closeMenu();
+      else openMenu(dots, c);
+    });
+
+    row.append(b, dots);
+    historyList.append(row);
   }
+}
+
+/* ---------- Chat options: three dots and delete ---------- */
+
+const menu = document.createElement("div");
+menu.className = "menu";
+menu.hidden = true;
+menu.setAttribute("role", "menu");
+
+const menuDelete = document.createElement("button");
+menuDelete.type = "button";
+menuDelete.setAttribute("role", "menuitem");
+menuDelete.textContent = "Delete chat";
+menu.append(menuDelete);
+document.body.append(menu);
+
+const dlg = $("dlg");
+const dlgCancel = $("dlgCancel");
+const dlgDelete = $("dlgDelete");
+
+let menuChat = null;
+let menuAnchor = null;
+let pendingDelete = null;
+
+function closeMenu() {
+  menu.hidden = true;
+  menuChat = null;
+  if (menuAnchor) menuAnchor.setAttribute("aria-expanded", "false");
+  menuAnchor = null;
+}
+
+function openMenu(anchor, chat) {
+  closeMenu();
+  const r = anchor.getBoundingClientRect();
+  menu.style.top = (r.bottom + 6) + "px";
+  menu.style.left = Math.max(8, Math.min(r.right - 170, window.innerWidth - 178)) + "px";
+  menu.hidden = false;
+  menuChat = chat;
+  menuAnchor = anchor;
+  anchor.setAttribute("aria-expanded", "true");
+  menuDelete.focus();
+}
+
+function askDelete(chat) {
+  closeMenu();
+  if (busy) return;
+  pendingDelete = chat;
+  dlg.hidden = false;
+  dlgCancel.focus();
+}
+
+function cancelDelete() {
+  pendingDelete = null;
+  dlg.hidden = true;
+}
+
+function confirmDelete() {
+  const chat = pendingDelete;
+  cancelDelete();
+  if (!chat || busy) return;
+
+  const index = chats.indexOf(chat);
+  if (index < 0) return;
+  chats.splice(index, 1);
+
+  if (current === chat) {
+    current = chats[0] || null;
+    if (!current) {
+      current = makeChat();
+      chats.unshift(current);
+    }
+    renderChat();
+  }
+
+  renderHistory();
+  save();
+}
+
+menuDelete.addEventListener("click", () => {
+  const chat = menuChat;
+  closeMenu();
+  if (chat) askDelete(chat);
 });
 
-draw();
+dlgCancel.addEventListener("click", cancelDelete);
+dlgDelete.addEventListener("click", confirmDelete);
+dlg.addEventListener("click", e => {
+  if (e.target === dlg) cancelDelete();
+});
 
-// Shuffled card deck: pick a card, read it, put it back and the deck reshuffles
-(() => {
-  const stage = $("deck");
-  const hint = $("deck-hint");
-  const prevBtn = $("deck-prev");
-  const nextBtn = $("deck-next");
-  const count = $("deck-count");
-  const cards = [...stage.querySelectorAll(".card")];
-  let picked = null;
-  let busy = false;
+document.addEventListener("click", e => {
+  if (!menu.hidden && !menu.contains(e.target) && !e.target.closest(".dots")) closeMenu();
+});
 
-  function updateCount() {
-    count.textContent = picked
-      ? `Card ${cards.indexOf(picked) + 1} of ${cards.length}`
-      : `${cards.length} cards`;
-  }
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!dlg.hidden) cancelDelete();
+  else if (!menu.hidden) closeMenu();
+});
 
-  const rand = (a, b) => a + Math.random() * (b - a);
+window.addEventListener("resize", closeMenu);
+historyList.addEventListener("scroll", closeMenu);
 
-  // Give every card a new random position in the stack
-  function deal() {
-    const order = cards.map((_, k) => k);
-    for (let k = order.length - 1; k > 0; k--) {
-      const j = Math.floor(Math.random() * (k + 1));
-      [order[k], order[j]] = [order[j], order[k]];
-    }
-    order.forEach((idx, pos) => {
-      const c = cards[idx];
-      c.style.setProperty("--z", pos + 1);
-      c.style.setProperty("--i", pos);
-      c.style.setProperty("--side", pos % 2 ? 1 : -1);
-      c.style.setProperty("--tx", rand(-16, 16).toFixed(1) + "px");
-      c.style.setProperty("--ty", rand(-10, 10).toFixed(1) + "px");
-      c.style.setProperty("--rot", rand(-9, 9).toFixed(1) + "deg");
-    });
-  }
-
-  // Riffle shuffle: cards fan out to both sides, then merge in a new order
-  function shuffle() {
-    if (busy || picked) return;
-    busy = true;
-    stage.classList.add("shuffling", "spread");
-    setTimeout(() => {
-      deal();
-      stage.classList.remove("spread");
-      setTimeout(() => {
-        stage.classList.remove("shuffling");
-        busy = false;
-      }, 700);
-    }, 560);
-  }
-
-  function showFace(card, on) {
-    const face = card.querySelector(".card-face");
-    face.inert = !on;
-    if (on) face.removeAttribute("aria-hidden");
-    else face.setAttribute("aria-hidden", "true");
-    card.querySelector(".card-back").inert = on;
-  }
-
-  function pick(card) {
-    if (busy) return;
-    if (picked && picked !== card) release(picked);
-    picked = card;
-    card.classList.add("picked");
-    showFace(card, true);
-    hint.classList.add("is-off");
-    hint.inert = true;
-    updateCount();
-    setTimeout(() => card.querySelector("h3").focus({ preventScroll: true }), 350);
-  }
-
-  function release(card) {
-    card.classList.remove("picked");
-    showFace(card, false);
-    if (picked === card) picked = null;
-    updateCount();
-  }
-
-  // Step to the previous or next card. With no card open, next opens the
-  // first card and previous opens the last.
-  function go(step) {
-    if (busy) return;
-    const total = cards.length;
-    const from = picked ? cards.indexOf(picked) : (step > 0 ? -1 : total);
-    pick(cards[(from + step + total) % total]);
-  }
-
-  function putBack(card) {
-    release(card);
-    setTimeout(() => {
-      if (picked) return;
-      hint.classList.remove("is-off");
-      hint.inert = false;
-      card.querySelector(".card-back").focus({ preventScroll: true });
-      shuffle();
-    }, 720);
-  }
-
-  cards.forEach(card => {
-    card.querySelector(".card-back").addEventListener("click", () => pick(card));
-    card.querySelector(".card-put").addEventListener("click", () => putBack(card));
-  });
-
-  $("shuffle").addEventListener("click", shuffle);
-  prevBtn.addEventListener("click", () => go(-1));
-  nextBtn.addEventListener("click", () => go(1));
-
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && picked) putBack(picked);
-  });
-
-  deal();
-  updateCount();
-
-  // Shuffle once when the deck first scrolls into view
-  new IntersectionObserver((entries, obs) => {
-    if (entries[0].isIntersecting) {
-      shuffle();
-      obs.disconnect();
-    }
-  }, { threshold: 0.6 }).observe(stage);
-})();
-
-// FAQ dropdowns: fluid open and close (Web Animations API, works on touch and in Safari)
-(() => {
-  const list = document.querySelector(".faq-list");
-  if (!list) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ease = "cubic-bezier(.22, 1, .36, 1)";
-  list.classList.add("js-faq");
-
-  list.querySelectorAll(".faq-item").forEach(item => {
-    const sum = item.querySelector("summary");
-    const body = item.querySelector(".faq-body");
-    const text = body.firstElementChild;
-    let anims = [];
-
-    sum.addEventListener("click", e => {
-      if (reduce || !body.animate) return;
-      e.preventDefault();
-
-      anims.forEach(a => a.cancel());
-      anims = [];
-
-      const opening = !item.open || item.classList.contains("is-closing");
-      item.classList.remove("is-closing");
-
-      if (opening) {
-        item.open = true;
-        const h = body.offsetHeight;
-        const pb = getComputedStyle(body).paddingBottom;
-        anims.push(
-          body.animate(
-            [{ height: "0px", paddingBottom: "0px", opacity: 0 },
-             { height: h + "px", paddingBottom: pb, opacity: 1 }],
-            { duration: 520, easing: ease }),
-          text.animate(
-            [{ opacity: 0, transform: "translateY(-10px)" },
-             { opacity: 1, transform: "none" }],
-            { duration: 480, delay: 90, easing: ease, fill: "backwards" })
-        );
-      } else {
-        item.classList.add("is-closing");
-        const h = body.offsetHeight;
-        const pb = getComputedStyle(body).paddingBottom;
-        const closing = body.animate(
-          [{ height: h + "px", paddingBottom: pb, opacity: 1 },
-           { height: "0px", paddingBottom: "0px", opacity: 0 }],
-          { duration: 380, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" });
-        anims.push(
-          closing,
-          text.animate(
-            [{ opacity: 1, transform: "none" },
-             { opacity: 0, transform: "translateY(-6px)" }],
-            { duration: 220, easing: "ease-in", fill: "forwards" })
-        );
-        closing.onfinish = () => {
-          item.open = false;
-          item.classList.remove("is-closing");
-          anims.forEach(a => a.cancel());
-          anims = [];
-        };
-      }
-    });
-  });
-})();
-
-// Live Tavily + Groq source check
-function showSourceError(message) {
-  $("check-status").textContent = message;
-  $("check-status").setAttribute("aria-live","assertive");
+function setTitle(chat, title) {
+  const clean = String(title).replace(/\s+/g, " ").trim().slice(0, 60);
+  chat.title = clean || DEFAULT_TITLE;
+  save();
+  renderHistory();
 }
 
-function addSourceItem(source) {
-  if (!source || typeof source.url !== "string") return;
-
-  let parsed;
-
-  try {
-    parsed = new URL(source.url);
-  } catch {
-    return;
-  }
-
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return;
-  }
-
-  const li = document.createElement("li");
-
-  const link = document.createElement("a");
-  link.href = parsed.href;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = source.name || parsed.hostname;
-
-  li.append(link);
-
-  if (source.status) {
-    const status = document.createElement("span");
-    status.textContent = " — retrieval status: " + source.status;
-    li.append(status);
-  }
-
-  if (source.retrieved) {
-    const date = document.createElement("span");
-    date.textContent =
-      " — checked: " + new Date(source.retrieved).toLocaleString();
-    li.append(date);
-  }
-
-  $("source-list").append(li);
-}
-
-$("check-btn").addEventListener("click",async () => {
-  const button = $("check-btn");
-  const urlInput = $("src-url");
-  const url = urlInput.value.trim();
-
-  $("live-answer").hidden = true;
-  $("answer-text").textContent = "";
-  $("source-list").textContent = "";
-  $("check-status").removeAttribute("aria-live");
-  $("check-status").textContent = "";
-
-  let parsedUrl;
+// Groq names the chat from its first message. If that fails, a short copy of the message is used.
+async function requestTitle(chat, message, answer = "") {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
 
   try {
-    parsedUrl = new URL(url);
-  } catch {
-    showSourceError("Please enter a valid webpage URL.");
-    urlInput.focus();
-    return;
-  }
-
-  if (
-    parsedUrl.protocol !== "https:" ||
-    !parsedUrl.hostname ||
-    parsedUrl.username ||
-    parsedUrl.password
-  ) {
-    showSourceError("Please enter a public HTTPS webpage URL.");
-    urlInput.focus();
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Analysing source...";
-
-  $("check-status").textContent =
-    "Connecting to the Worker. This may take a little while.";
-
-  try {
-    const response = await fetch(SERVER_URL,{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        url:url,
-        urls:[url],
-        question:
-          "Summarise what this source says about night light near mangrove coasts. Identify relevant findings, evidence, limitations, and whether the source directly discusses mangroves or coastal ecosystems. Do not invent facts."
-      })
+    const response = await fetch(TITLE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: message.slice(0, 500),
+        answer: answer.slice(0, 600)
+      }),
+      signal: controller.signal
     });
 
-    const responseText = await response.text();
+    const data = await response.json();
 
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      throw new Error(
-        "The Worker returned an invalid response: " +
-        responseText.slice(0,250)
-      );
+    if (!response.ok || !data.success || typeof data.title !== "string") {
+      throw new Error("No title");
     }
 
-    if (!response.ok) {
-      throw new Error(
-        "Server error " +
-        response.status +
-        ": " +
-        (data.error || data.message || "Unknown server error") +
-        (data.details ? " — " + data.details : "")
-      );
-    }
+    setTitle(chat, data.title);
+  } catch {
+    setTitle(chat, fallbackTitle(message));
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-    if (!data.success && !data.answer) {
-      throw new Error(
-        data.error || "The Worker could not complete the source check."
-      );
-    }
+/* ---------- Rendering messages ---------- */
 
-    if (!data.answer || typeof data.answer !== "string") {
-      throw new Error("The server responded, but no summary was returned.");
-    }
+function scrollDown() {
+  scroll.scrollTop = scroll.scrollHeight;
+}
 
-    $("answer-text").textContent = data.answer;
+// True when the reader is at, or close to, the newest message
+function nearBottom() {
+  return scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 120;
+}
 
-    const sources = Array.isArray(data.sources)
-      ? data.sources
-      : [];
+function renderChat() {
+  log.textContent = "";
+  log.append(placeholder);
+  const empty = current.items.length === 0;
+  placeholder.hidden = !empty;
+  chips.hidden = !empty;
+  log.classList.toggle("is-empty", empty);
+  for (const item of current.items) {
+    log.append(buildItem(item));
+  }
+  scrollDown();
+}
 
-    sources.forEach(addSourceItem);
+function buildItem(item) {
+  const wrap = document.createElement("div");
+  wrap.className = "item " + (item.kind === "user" ? "user" : "bot");
 
-    if (!$("source-list").children.length) {
+  if (item.kind === "user") {
+    const b = document.createElement("div");
+    b.className = "bubble-user";
+    b.textContent = item.text;
+    wrap.append(b);
+    return wrap;
+  }
+
+  if (item.kind === "error") {
+    const e = document.createElement("div");
+    e.className = "answer-error";
+    e.textContent = item.text;
+    wrap.append(e);
+    return wrap;
+  }
+
+  const a = document.createElement("div");
+  a.className = "answer";
+  a.textContent = item.text;
+  wrap.append(a);
+
+  if (Array.isArray(item.sources) && item.sources.length) {
+    const box = document.createElement("div");
+    box.className = "sources";
+    const title = document.createElement("p");
+    title.textContent = "Sources to check";
+    const ol = document.createElement("ol");
+    for (const s of item.sources) {
       const li = document.createElement("li");
       const link = document.createElement("a");
-
-      link.href = parsedUrl.href;
+      link.href = s.href;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = parsedUrl.hostname;
-
+      link.textContent = s.name;
       li.append(link);
-      $("source-list").append(li);
+      ol.append(li);
+    }
+    box.append(title, ol);
+    wrap.append(box);
+  }
+  return wrap;
+}
+
+function addItem(chat, item) {
+  chat.items.push(item);
+  if (chat === current) {
+    // Your own message always scrolls into view. A reply only scrolls if you were already at the bottom.
+    const follow = item.kind === "user" || nearBottom();
+    placeholder.hidden = true;
+    log.classList.remove("is-empty");
+    log.append(buildItem(item));
+    if (follow) scrollDown();
+  }
+  save();
+}
+
+function showThinking() {
+  const el = document.createElement("div");
+  el.className = "think";
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-label", "BioSheild is thinking");
+  el.textContent = THINK_STEPS[0];
+
+  let step = 0;
+  el._timer = setInterval(() => {
+    step = (step + 1) % THINK_STEPS.length;
+    el.textContent = THINK_STEPS[step];
+  }, 1800);
+
+  const follow = nearBottom();
+  log.append(el);
+  if (follow) scrollDown();
+  return el;
+}
+
+function stopThinking(el) {
+  clearInterval(el._timer);
+  el.remove();
+}
+
+/* ---------- Text clean-up and links ---------- */
+
+function plain(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ");
+}
+
+function safeUrl(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function cleanSources(list) {
+  return (Array.isArray(list) ? list : [])
+    .map(s => ({
+      name: ((s && typeof s.name === "string" && s.name) || (s && s.url) || "Source").slice(0, 120),
+      href: s ? safeUrl(s.url) : null
+    }))
+    .filter(s => s.href)
+    .slice(0, 6);
+}
+
+/* ---------- Sending ---------- */
+
+function setBusy(on) {
+  busy = on;
+  send.disabled = on;
+}
+
+function autosize() {
+  q.style.height = "auto";
+  q.style.height = Math.min(q.scrollHeight, 200) + "px";
+}
+
+async function ask(text) {
+  if (busy) return;
+
+  const chat = current;
+  const isFirst = chat.items.length === 0;
+
+  setBusy(true);
+  chips.hidden = true;
+
+  addItem(chat, { kind: "user", text });
+  chat.history.push({ role: "user", content: text });
+
+  const thinking = showThinking();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const response = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: chat.history.slice(-HISTORY_LIMIT) }),
+      signal: controller.signal
+    });
+
+    const raw = await response.text();
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error("The assistant sent an unexpected reply. Please try again.");
     }
 
-    $("live-answer").hidden = false;
-
-    let message =
-      "Source analysis completed. Review the summary and verify the original webpage.";
-
-    if (data.saved === true) {
-      message += " The source check was saved to the database.";
-    } else if (data.saveWarning) {
-      message += " Database save warning: " + data.saveWarning;
-    } else if (data.saved === false) {
-      message += " The result was returned, but was not saved.";
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "The assistant could not answer right now.");
     }
 
-    $("check-status").textContent = message;
+    if (typeof data.answer !== "string" || !data.answer.trim()) {
+      throw new Error("No answer was returned. Please try again.");
+    }
+
+    const answer = plain(data.answer.trim());
+
+    stopThinking(thinking);
+    addItem(chat, { kind: "bot", text: answer, sources: cleanSources(data.sources) });
+    chat.history.push({ role: "assistant", content: answer });
+
+    // Name the chat from the first question and its answer
+    if (isFirst) requestTitle(chat, text, answer);
 
   } catch (error) {
-    console.error("Source check failed:",error);
+    stopThinking(thinking);
 
-    if (error instanceof TypeError) {
-      showSourceError(
-        "Could not connect to the Worker. Check your internet connection, Worker deployment, endpoint URL and CORS settings. Details: " +
-        error.message
-      );
+    // Drop the unanswered question so the next try starts cleanly
+    const last = chat.history[chat.history.length - 1];
+    if (last && last.role === "user") chat.history.pop();
+
+    let message;
+    if (error.name === "AbortError") {
+      message = "That took too long. Please try again.";
+    } else if (error instanceof TypeError) {
+      message = "Could not reach the assistant. Check your connection and try again.";
     } else {
-      showSourceError(
-        error.message || "The source check failed."
-      );
+      message = error.message || "Something went wrong. Please try again.";
     }
 
+    addItem(chat, { kind: "error", text: message });
+
+    // Still name the chat if the first question failed
+    if (isFirst) requestTitle(chat, text);
+
   } finally {
-    button.disabled = false;
-    button.textContent = "Analyse source with AI";
+    clearTimeout(timer);
+    setBusy(false);
+    save();
+    q.focus();
+  }
+}
+
+/* ---------- Sidebar dock (mobile and desktop) ---------- */
+
+function isMobile() {
+  return window.matchMedia("(max-width: 800px)").matches;
+}
+
+const DOCK_KEY = "biosheild-dock-v1";
+
+// Opens or closes the chats dock. On desktop the dock pushes the chat over; on a phone it covers it.
+function setDock(open, remember = true) {
+  side.classList.toggle("collapsed", !open);
+  const t = $("toggle");
+  t.setAttribute("aria-expanded", String(open));
+  t.setAttribute("aria-label", open ? "Close chats dock" : "Open chats dock");
+  scrim.hidden = !(open && isMobile());
+  if (remember) {
+    try { localStorage.setItem(DOCK_KEY, open ? "open" : "closed"); } catch {}
+  }
+}
+
+function openSide() { setDock(true); }
+
+// On a phone the dock covers the chat, so it closes after you pick a chat. That is not remembered.
+function closeSide() {
+  if (isMobile()) setDock(false, false);
+}
+
+$("toggle").addEventListener("click", () => {
+  setDock(side.classList.contains("collapsed"));
+});
+
+scrim.addEventListener("click", () => setDock(false));
+$("newChat").addEventListener("click", newChat);
+
+/* ---------- Input ---------- */
+
+function renderChips() {
+  chips.textContent = "";
+  for (const text of SUGGESTIONS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = text;
+    b.addEventListener("click", () => ask(text));
+    chips.append(b);
+  }
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (busy) return;
+
+  const text = q.value.trim();
+  if (!text) return;
+
+  q.value = "";
+  autosize();
+  ask(text);
+});
+
+q.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    form.requestSubmit();
   }
 });
 
-// Mini card decks (Benefits, Why is it built): pick a card or use the arrows
-function initMiniDeck(deckId, hintId, prevId, nextId, countId, noun) {
-  const stage = document.getElementById(deckId);
-  if (!stage) return;
-  const hint = document.getElementById(hintId);
-  const prevBtn = document.getElementById(prevId);
-  const nextBtn = document.getElementById(nextId);
-  const count = document.getElementById(countId);
-  const cards = [...stage.querySelectorAll(".cb-card")];
-  let picked = null;
-  let busy = false;
+q.addEventListener("input", autosize);
 
-  const rand = (a, b) => a + Math.random() * (b - a);
+/* ---------- Snow theme ---------- */
+/*
+  Snow falls and settles into piles on the floor and on the message box.
+  - Loose snow behaves like real snow: a slope steeper than its angle of rest slides down,
+    and snow piled above the top of a surface spills to the sides and falls off the edges.
+  - Swipe through a pile to scoop snow into a snowball. It grows as you swipe.
+    Let go while moving to throw it, or let go while still to drop it.
+  - A snowball that gets too big breaks apart into smaller balls and loose snow.
+  - Thrown snowballs roll, pick up snow as they roll, slow down and melt back into the pile.
+    One that hits hard while it is big breaks too.
+*/
+(function () {
+  const SNOW_KEY = "biosheild-snow-v1";
+  const canvas = $("snow");
+  const btn = $("snowBtn");
+  const ctx = canvas.getContext("2d");
 
-  function updateCount() {
-    count.textContent = picked
-      ? `${noun} ${cards.indexOf(picked) + 1} of ${cards.length}`
-      : `${cards.length} ${noun.toLowerCase()}s`;
+  const STEP = 3;             // width of one pile column, px
+  const GRAVITY = 1400;       // px/s^2
+  const FLAKE_VOL = 0.5;      // snow added by one landed flake, px of height
+  const REST_SLOPE = 1.6;     // steepest slope loose snow keeps, px of height per column
+  const BALL_MIN = 6;         // smallest snowball radius, px
+  const BALL_BREAK = 22;      // a snowball this big breaks apart, px
+  const IMPACT_BREAK = 650;   // a big snowball hitting this hard breaks, px/s
+  const THROW_MAX = 1800;     // fastest throw, px/s
+  const BOUNCE = 0.22;        // how lively a snowball bounces
+  const SCOOP_R = 8;          // width of a swipe, px
+  const SCOOP_DEPTH = 1.1;    // height taken per column per swipe step, px
+  const SCOOP_STEP = 3;       // distance between scoop samples along a swipe, px
+  const MAX_BITS = 400;
+  const MAX_BALLS = 80;
+
+  let on = true;
+  let flakes = [];
+  let bits = [];              // loose chunks: falling snow, splashes, snow sliding off edges
+  let balls = [];             // snowballs out in the world
+  let held = null;            // snowball in your hand
+  let surfaces = [];
+  let w = 0, h = 0, dpr = 1;
+  let raf = 0, last = 0;
+
+  let saved = null;
+  try { saved = localStorage.getItem(SNOW_KEY); } catch {}
+  if (saved === "off") on = false;
+  else if (saved !== "on" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) on = false;
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const areaToR = a => Math.sqrt(a / Math.PI);
+  const rToArea = r => Math.PI * r * r;
+
+  function makeSurface(x0, x1, y, max) {
+    const n = Math.max(2, Math.ceil((x1 - x0) / STEP));
+    return { x0, x1, y, max, n, h: new Float32Array(n) };
   }
 
-  function deal() {
-    const order = cards.map((_, k) => k);
-    for (let k = order.length - 1; k > 0; k--) {
-      const j = Math.floor(Math.random() * (k + 1));
-      [order[k], order[j]] = [order[j], order[k]];
+  function buildSurfaces() {
+    const old = surfaces;
+    surfaces = [makeSurface(0, w, h, Math.min(h * 0.4, 360))];
+    const c = document.querySelector(".composer");
+    if (c) {
+      const r = c.getBoundingClientRect();
+      // the shelf sits along the flat top of the rounded box
+      surfaces.push(makeSurface(r.left + 26, r.right - 26, r.top, 40));
     }
-    order.forEach((idx, pos) => {
-      const c = cards[idx];
-      c.style.setProperty("--z", pos + 1);
-      c.style.setProperty("--tx", rand(-8, 8).toFixed(1) + "px");
-      c.style.setProperty("--ty", rand(-6, 6).toFixed(1) + "px");
-      c.style.setProperty("--rot", rand(-6, 6).toFixed(1) + "deg");
+    // keep the existing piles when the window changes size
+    for (let i = 0; i < surfaces.length && i < old.length; i++) {
+      const a = old[i].h, b = surfaces[i].h;
+      for (let k = 0; k < b.length; k++) b[k] = a[Math.floor(k * a.length / b.length)] || 0;
+    }
+  }
+
+  function spawn(anywhere) {
+    return {
+      x: Math.random() * w,
+      y: anywhere ? Math.random() * h : -10,
+      r: 1.2 + Math.random() * 2.6,
+      vy: 25 + Math.random() * 45,
+      ph: Math.random() * 6.28,
+      sw: 8 + Math.random() * 18
+    };
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildSurfaces();
+    const target = Math.min(140, Math.round(w / 9));
+    while (flakes.length < target) flakes.push(spawn(true));
+    flakes.length = target;
+  }
+
+  /* ----- Pile helpers ----- */
+
+  const colAt = (s, x) => clamp(Math.floor((x - s.x0) / STEP), 0, s.n - 1);
+  const topAt = (s, x) => s.y - s.h[colAt(s, x)];
+  const inSpan = (s, x) => x >= s.x0 && x <= s.x1;
+
+  function addSnow(s, x, vol) {
+    s.h[colAt(s, x)] += vol;
+  }
+
+  function pushBit(p) {
+    bits.push(p);
+    if (bits.length > MAX_BITS) bits.shift();
+  }
+
+  // Snow sliding off the end of a surface becomes a falling chunk
+  function edgeDrop(s, i, d, vol) {
+    const x = d < 0 ? s.x0 - 2 : s.x1 + 2;
+    const y = s.y - s.h[i];
+    pushBit({
+      x, y,
+      vx: d * (30 + Math.random() * 70),
+      vy: -10,
+      r: 1.6 + Math.min(2.5, vol * 0.6),
+      vol
     });
   }
 
-  function showFace(card, on) {
-    const face = card.querySelector(".cb-face");
-    face.inert = !on;
-    if (on) face.removeAttribute("aria-hidden");
-    else face.setAttribute("aria-hidden", "true");
-    card.querySelector(".cb-back").inert = on;
+  // Loose snow: slopes steeper than the angle of rest slide down, snow above the top spills sideways
+  function settle(s) {
+    const hh = s.h, n = s.n;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < n; i++) {
+        if (hh[i] > s.max) {
+          const over = hh[i] - s.max;
+          hh[i] = s.max;
+          for (let d = -1; d <= 1; d += 2) {
+            const j = i + d;
+            if (j >= 0 && j < n) hh[j] += over / 2;
+            else edgeDrop(s, i, d, over / 2);
+          }
+        }
+        if (hh[i] <= 0.01) continue;
+        for (let d = -1; d <= 1; d += 2) {
+          const j = i + d;
+          const other = (j >= 0 && j < n) ? hh[j] : 0;
+          const drop = hh[i] - other;
+          if (drop > REST_SLOPE) {
+            const move = (drop - REST_SLOPE) * 0.5;
+            hh[i] -= move;
+            if (j >= 0 && j < n) hh[j] += move;
+            else edgeDrop(s, i, d, move);
+          }
+        }
+      }
+    }
   }
 
-  function pick(card) {
-    if (busy) return;
-    if (picked && picked !== card) release(picked);
-    picked = card;
-    card.classList.add("picked");
-    showFace(card, true);
-    hint.classList.add("is-off");
-    hint.inert = true;
-    updateCount();
+  // Takes snow from the pile near (x, y) while swiping. Returns the area gained, in px squared.
+  function scoopAt(x, y) {
+    let got = 0;
+    for (const s of surfaces) {
+      if (!inSpan(s, x)) continue;
+      const top = topAt(s, x);
+      if (y < top - 16 || y > s.y) continue;
+      const c = colAt(s, x);
+      const reach = Math.ceil(SCOOP_R / STEP);
+      for (let k = -reach; k <= reach; k++) {
+        const j = c + k;
+        if (j < 0 || j >= s.n) continue;
+        const weight = 1 - Math.abs(k) / (reach + 1);
+        const take = Math.min(s.h[j], SCOOP_DEPTH * weight);
+        s.h[j] -= take;
+        got += take;
+      }
+      break;
+    }
+    return got * STEP;
   }
 
-  function release(card) {
-    card.classList.remove("picked");
-    showFace(card, false);
-    if (picked === card) picked = null;
-    updateCount();
+  function nearSnow(x, y) {
+    for (const s of surfaces) {
+      if (!inSpan(s, x)) continue;
+      const c = colAt(s, x);
+      if (s.h[c] > 0.5 && y >= topAt(s, x) - 16 && y <= s.y) return true;
+    }
+    return false;
   }
 
-  function go(step) {
-    if (busy) return;
-    const total = cards.length;
-    const from = picked ? cards.indexOf(picked) : (step > 0 ? -1 : total);
-    pick(cards[(from + step + total) % total]);
+  /* ----- Snowballs ----- */
+
+  // Breaks a snowball into smaller balls and loose snow
+  function shatter(x, y, r, vx, vy) {
+    const pieces = 3 + Math.floor(Math.random() * 2);
+    const pr = Math.max(4, r * 0.42);
+    for (let i = 0; i < pieces; i++) {
+      const a = (i / pieces) * Math.PI * 2 + Math.random() * 0.8;
+      const sp = 160 + Math.random() * 200;
+      balls.push({
+        x: x + Math.cos(a) * r * 0.5,
+        y: y + Math.sin(a) * r * 0.3,
+        vx: vx * 0.3 + Math.cos(a) * sp,
+        vy: vy * 0.3 - Math.abs(Math.sin(a)) * sp * 0.8 - 120,
+        r: pr,
+        area: rToArea(pr),
+        rest: 0
+      });
+    }
+    if (balls.length > MAX_BALLS) balls.splice(0, balls.length - MAX_BALLS);
+    const dust = Math.round(r * 1.5);
+    for (let k = 0; k < dust; k++) {
+      pushBit({
+        x, y,
+        vx: (Math.random() - 0.5) * 420,
+        vy: -(80 + Math.random() * 260),
+        r: 1.2 + Math.random() * 1.6,
+        vol: 0.4
+      });
+    }
   }
 
-  cards.forEach(card => {
-    card.querySelector(".cb-back").addEventListener("click", () => pick(card));
+  // Snow that melts into a pile when a snowball stops rolling
+  function melt(s, x, area) {
+    for (let k = -2; k <= 2; k++) addSnow(s, x + k * STEP, area / STEP / 5);
+  }
+
+  function releaseHeld() {
+    if (!held) return;
+    const b = held;
+    held = null;
+    document.body.classList.remove("snow-hold");
+    // too little snow to make a ball: it falls apart
+    if (b.area < rToArea(BALL_MIN) * 0.5) return;
+    balls.push({
+      x: b.x,
+      y: b.y,
+      vx: clamp(b.vx, -THROW_MAX, THROW_MAX),
+      vy: clamp(b.vy, -THROW_MAX, THROW_MAX),
+      r: areaToR(b.area),
+      area: b.area,
+      rest: 0
+    });
+    if (balls.length > MAX_BALLS) balls.shift();
+  }
+
+  // Follows the pointer and scoops snow along the path it swept
+  function swipe(e) {
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - held.t) / 1000);
+    const dx = e.clientX - held.x;
+    const dy = e.clientY - held.y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / SCOOP_STEP));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      held.area += scoopAt(held.x + dx * t, held.y + dy * t);
+    }
+    held.vx = held.vx * 0.4 + (dx / dt) * 0.6;
+    held.vy = held.vy * 0.4 + (dy / dt) * 0.6;
+    held.x = e.clientX;
+    held.y = e.clientY;
+    held.t = now;
+  }
+
+  const interactive = el => el && el.closest && el.closest("button,a,textarea,input,label,.menu,.dlg-back,.side,.scrim");
+
+  window.addEventListener("pointerdown", e => {
+    if (!on || held || e.button > 0 || interactive(e.target)) return;
+    const got = scoopAt(e.clientX, e.clientY);
+    if (got <= 0) return;
+    held = {
+      x: e.clientX, y: e.clientY, id: e.pointerId,
+      area: got, vx: 0, vy: 0, t: performance.now()
+    };
+    document.body.classList.add("snow-hold");
+    e.preventDefault();
   });
 
-  prevBtn.addEventListener("click", () => go(-1));
-  nextBtn.addEventListener("click", () => go(1));
+  window.addEventListener("pointermove", e => {
+    if (held) {
+      if (e.pointerId === held.id) swipe(e);
+      return;
+    }
+    // show a grab hand over snow
+    const over = on && e.pointerType === "mouse" && !interactive(e.target) && nearSnow(e.clientX, e.clientY);
+    document.body.classList.toggle("snow-grab", over);
+  });
 
-  deal();
-  updateCount();
+  window.addEventListener("pointerup", e => { if (held && e.pointerId === held.id) releaseHeld(); });
+  window.addEventListener("pointercancel", e => { if (held && e.pointerId === held.id) releaseHeld(); });
+  window.addEventListener("blur", releaseHeld);
+
+  /* ----- Simulation ----- */
+
+  function step(dt, now) {
+    // falling snow lands on the piles
+    for (const f of flakes) {
+      f.y += f.vy * dt;
+      f.x += Math.sin(now / 1000 + f.ph) * f.sw * dt;
+      if (f.x < -5) f.x = w + 5;
+      if (f.x > w + 5) f.x = -5;
+      for (const s of surfaces) {
+        if (!inSpan(s, f.x)) continue;
+        const top = topAt(s, f.x);
+        if (f.y >= top && f.y - f.vy * dt <= top + 2) {
+          addSnow(s, f.x, FLAKE_VOL);
+          Object.assign(f, spawn(false));
+          break;
+        }
+      }
+      if (f.y > h + 10) Object.assign(f, spawn(false));
+    }
+
+    // loose chunks fall and land
+    for (let k = bits.length - 1; k >= 0; k--) {
+      const p = bits[k];
+      const prevY = p.y;
+      p.vy += GRAVITY * 0.6 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      let gone = p.y > h + 30 || p.x < -40 || p.x > w + 40;
+      if (!gone && p.vy > 0) {
+        for (const s of surfaces) {
+          if (!inSpan(s, p.x)) continue;
+          const top = topAt(s, p.x);
+          if (p.y >= top && prevY <= top + 2) {
+            addSnow(s, p.x, p.vol);
+            gone = true;
+            break;
+          }
+        }
+      }
+      if (gone) bits.splice(k, 1);
+    }
+
+    // the snowball in your hand: it breaks if you scoop too much
+    if (held) {
+      held.r = Math.max(BALL_MIN, areaToR(held.area));
+      if (now - held.t > 80) { held.vx *= 0.85; held.vy *= 0.85; }
+      if (held.r >= BALL_BREAK) {
+        shatter(held.x, held.y, held.r, held.vx, held.vy);
+        held = null;
+        document.body.classList.remove("snow-hold");
+      }
+    }
+
+    // thrown snowballs
+    for (let k = balls.length - 1; k >= 0; k--) {
+      const b = balls[k];
+      b.vy += GRAVITY * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * BOUNCE; }
+      if (b.x > w - b.r) { b.x = w - b.r; b.vx = -Math.abs(b.vx) * BOUNCE; }
+
+      // find the highest surface under the ball
+      let s = null, top = Infinity;
+      for (const c of surfaces) {
+        if (!inSpan(c, b.x)) continue;
+        const tp = topAt(c, b.x);
+        if (b.y + b.r >= tp && b.y + b.r <= tp + 40 && tp < top) { s = c; top = tp; }
+      }
+
+      if (!s) {
+        b.rest = 0;
+        if (b.y > h + 80) balls.splice(k, 1);
+        continue;
+      }
+
+      const impact = b.vy;
+      if (impact > IMPACT_BREAK && b.r > 12) {
+        shatter(b.x, top - b.r, b.r, b.vx, 0);
+        balls.splice(k, 1);
+        continue;
+      }
+
+      // land on the snow, bounce a little if the fall was hard
+      b.y = top - b.r;
+      b.vy = impact > 90 ? -impact * BOUNCE : 0;
+      b.vx *= Math.exp(-2.5 * dt);
+
+      // a slope pulls the ball downhill
+      const slope = (topAt(s, b.x + 4) - topAt(s, b.x - 4)) / 8;
+      b.vx += GRAVITY * slope * 0.5 * dt;
+
+      // rolling picks up snow
+      const speed = Math.abs(b.vx);
+      if (speed > 25 && b.r < BALL_BREAK) {
+        const c = colAt(s, b.x);
+        const take = Math.min(s.h[c], 0.6 * dt * Math.min(speed, 300) / 60);
+        if (take > 0) {
+          s.h[c] -= take;
+          b.area += take * STEP;
+          b.r = areaToR(b.area);
+        }
+      }
+      if (b.r >= BALL_BREAK) {
+        shatter(b.x, b.y, b.r, b.vx, 0);
+        balls.splice(k, 1);
+        continue;
+      }
+
+      // a ball that has stopped for a while melts back into the pile
+      b.rest = speed < 8 ? b.rest + dt : 0;
+      if (b.rest > 3) {
+        melt(s, b.x, b.area);
+        balls.splice(k, 1);
+      }
+    }
+
+    for (const s of surfaces) settle(s);
+  }
+
+  /* ----- Drawing ----- */
+
+  function drawSurface(s) {
+    let any = false;
+    for (let k = 0; k < s.n; k++) if (s.h[k] > 0.3) { any = true; break; }
+    if (!any) return;
+    ctx.beginPath();
+    ctx.moveTo(s.x0, s.y + 2);
+    for (let k = 0; k < s.n; k++) ctx.lineTo(s.x0 + k * STEP + STEP / 2, s.y - s.h[k]);
+    ctx.lineTo(s.x1, s.y + 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawBall(b) {
+    const g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(1, "#dde4e8");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(38,41,38,.25)";
+    ctx.shadowBlur = 5;
+    for (const f of flakes) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 6.283);
+      ctx.fill();
+    }
+    for (const p of bits) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 8;
+    for (const s of surfaces) drawSurface(s);
+    ctx.shadowBlur = 6;
+    for (const b of balls) drawBall(b);
+    if (held) drawBall({ x: held.x, y: held.y, r: Math.max(BALL_MIN, areaToR(held.area)) });
+    ctx.shadowBlur = 0;
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+    last = now;
+    step(dt, now);
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  function apply() {
+    canvas.hidden = !on;
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? "Turn snow off" : "Turn snow on");
+    if (!on) {
+      held = null;
+      balls = [];
+      bits = [];
+      document.body.classList.remove("snow-hold", "snow-grab");
+    }
+    if (on && !document.hidden) start(); else stop();
+  }
+
+  btn.addEventListener("click", () => {
+    on = !on;
+    try { localStorage.setItem(SNOW_KEY, on ? "on" : "off"); } catch {}
+    apply();
+  });
+
+  document.addEventListener("visibilitychange", apply);
+  window.addEventListener("resize", resize);
+  // the message box grows with long text, so re-measure the shelf now and then
+  setInterval(() => { if (on) buildSurfaces(); }, 2000);
+  // re-measure the message box once the dock finishes sliding, so the snow shelf follows it
+  side.addEventListener("transitionend", e => { if (e.target === side && on) buildSurfaces(); });
+
+  resize();
+  apply();
+})();
+
+/* ---------- Light and dark mode ---------- */
+
+const THEME_KEY = "biosheild-theme-v1";
+const themeBtn = $("themeBtn");
+
+function setTheme(dark, remember = true) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  themeBtn.setAttribute("title", dark ? "Light mode" : "Dark mode");
+  if (remember) {
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
+  }
 }
 
-initMiniDeck("cbDeck", "cbHint", "cbPrev", "cbNext", "cbCount", "Benefit");
-initMiniDeck("whyDeck", "whyHint", "whyPrev", "whyNext", "whyCount", "Reason");
+themeBtn.addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme !== "dark");
+});
 
+/* ---------- Start ---------- */
+
+let dockPref = null;
+try { dockPref = localStorage.getItem(DOCK_KEY); } catch {}
+setDock(isMobile() ? false : dockPref !== "closed", false);
+setTheme(document.documentElement.dataset.theme === "dark", false);
+renderChips();
+
+/* ---------- Accounts: each account has its own saved chats ---------- */
+
+const profileBtn = $("profileBtn");
+const profileAvatarSide = $("profileAvatarSide");
+const profileNameSide = $("profileNameSide");
+const profileModal = $("profileModal");
+const profileCloseBtn = $("profileCloseBtn");
+const profileName = $("profileName");
+const profileBigAvatar = $("profileBigAvatar");
+const qolToggle = $("qolToggle");
+const qolCollapse = $("qolCollapse");
+const qolDark = $("qolDark");
+const qolSnow = $("qolSnow");
+const settingsClear = $("settingsClear");
+
+// Called after sign-in: loads only this account's chats from this browser
+function startChat(username) {
+  currentUser = username.toLowerCase();
+  load();
+  if (!current) {
+    current = makeChat();
+    chats.unshift(current);
+  }
+  renderChat();
+  renderHistory();
+  save();
+  autosize();
+  q.focus();
+  const letter = username.charAt(0).toUpperCase();
+  profileAvatarSide.textContent = letter;
+  profileBigAvatar.textContent = letter;
+  profileNameSide.textContent = username;
+  profileName.textContent = username;
+}
+
+// Called on log out: clears the chats from the screen. They stay saved for that account.
+function endChat() {
+  currentUser = null;
+  chats = [];
+  current = null;
+  log.textContent = "";
+  historyList.textContent = "";
+  closeMenu();
+  closeProfile();
+}
+
+function openProfile() {
+  profileModal.hidden = false;
+  syncQol();
+  profileCloseBtn.focus();
+}
+
+function closeProfile() {
+  if (profileModal.hidden) return;
+  profileModal.hidden = true;
+  profileBtn.setAttribute("aria-expanded", "false");
+}
+
+profileBtn.addEventListener("click", () => {
+  closeMenu();
+  profileBtn.setAttribute("aria-expanded", "true");
+  openProfile();
+});
+profileCloseBtn.addEventListener("click", closeProfile);
+profileModal.addEventListener("click", e => { if (e.target === profileModal) closeProfile(); });
+
+// Quality of life: a dropdown section that opens and closes with a CSS animation
+qolToggle.addEventListener("click", () => {
+  const open = qolToggle.getAttribute("aria-expanded") !== "true";
+  qolToggle.setAttribute("aria-expanded", String(open));
+  qolCollapse.classList.toggle("open", open);
+});
+
+// Keeps the switches in step with the real dark mode and snow settings
+function syncQol() {
+  qolDark.setAttribute("aria-checked", String(document.documentElement.dataset.theme === "dark"));
+  qolSnow.setAttribute("aria-checked", String($("snowBtn").getAttribute("aria-pressed") === "true"));
+}
+
+qolDark.addEventListener("click", () => { themeBtn.click(); syncQol(); });
+qolSnow.addEventListener("click", () => { $("snowBtn").click(); syncQol(); });
+
+settingsClear.addEventListener("click", () => {
+  if (busy || !currentUser) return;
+  if (!confirm("Delete all of this account's chats on this browser? This cannot be undone.")) return;
+  chats = [];
+  current = makeChat();
+  chats.unshift(current);
+  renderChat();
+  renderHistory();
+  save();
+  closeProfile();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!profileModal.hidden) closeProfile();
+});
 </script>
+<script>
+(function () {
+"use strict";
 
+// Shows the chat once the user is signed in
+function enterChat(username) {
+  document.body.classList.add("authed");
+  startChat(username);
+}
+
+const SUPABASE_URL = "https://bluknvbvgbpuhbcahogn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_MsZbozXRXl5HjuPf3pAIsA_a-tjZqBt";   // the anon public key only, never the service-role key
+const SESSION_KEY = "biosheild-session-v1";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = id => document.getElementById(id);
+const authModal = $("authModal");
+const authOpenBtn = $("authOpenBtn");
+const authCloseBtn = $("authCloseBtn");
+const authForm = $("authForm");
+const authUsername = $("authUsername");
+const authPassword = $("authPassword");
+const authError = $("authError");
+const authNotice = $("authNotice");
+const authLoginBtn = $("authLoginBtn");
+const authRegisterBtn = $("authRegisterBtn");
+
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+let authBusy = false;
+
+function showAuthError(message) {
+  authNotice.hidden = true;
+  authError.textContent = message;     // textContent only, never innerHTML
+  authError.hidden = false;
+}
+function showAuthNotice(message) {
+  authError.hidden = true;
+  authNotice.textContent = message;
+  authNotice.hidden = false;
+}
+function clearAuthMessages() {
+  authError.hidden = true;
+  authNotice.hidden = true;
+}
+
+function friendlyAuthError(raw, action) {
+  const msg = (raw || "").toLowerCase();
+  if (msg.includes("username taken")) return "That username is already taken.";
+  if (msg.includes("invalid username")) return "Username must be 3–20 letters, numbers or underscores.";
+  if (msg.includes("weak password")) return "Password must be at least 8 characters.";
+  if (msg.includes("wrong username or password")) return "Wrong username or password.";
+  return action === "register" ? "Could not create the account. Please try again." : "Could not log in. Please try again.";
+}
+
+function setAuthBusy(on) {
+  authBusy = on;
+  authLoginBtn.disabled = on;
+  authRegisterBtn.disabled = on;
+}
+
+function openAuthModal() {
+  authModal.hidden = false;
+  clearAuthMessages();
+  authUsername.focus();
+}
+function closeAuthModal() {
+  if (!authBusy) authModal.hidden = true;
+}
+
+authOpenBtn.addEventListener("click", openAuthModal);
+authCloseBtn.addEventListener("click", closeAuthModal);
+authModal.addEventListener("click", e => { if (e.target === authModal) closeAuthModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !authModal.hidden) closeAuthModal(); });
+
+function readAuthInputs() {
+  const username = authUsername.value.trim();
+  const password = authPassword.value;
+  if (!USERNAME_RE.test(username)) {
+    showAuthError("Username must be 3–20 letters, numbers or underscores.");
+    return null;
+  }
+  if (password.length < 8) {
+    showAuthError("Password must be at least 8 characters.");
+    return null;
+  }
+  return { username, password };
+}
+
+async function runAuth(action) {
+  if (authBusy) return;
+  const input = readAuthInputs();
+  if (!input) return;
+
+  clearAuthMessages();
+  setAuthBusy(true);
+
+  try {
+    if (action === "register") {
+      const { error } = await sb.rpc("register_user", {
+        p_username: input.username,
+        p_password: input.password
+      });
+      if (error) throw new Error(friendlyAuthError(error.message, "register"));
+      showAuthNotice("Account created. Logging you in…");
+    }
+
+    const { data: token, error } = await sb.rpc("login_user", {
+      p_username: input.username,
+      p_password: input.password
+    });
+    if (error) throw new Error(friendlyAuthError(error.message, "login"));
+
+    localStorage.setItem(SESSION_KEY, token);
+    enterChat(input.username);
+  } catch (err) {
+    showAuthError(err.message || "Something went wrong. Please try again.");
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+authLoginBtn.addEventListener("click", () => runAuth("login"));
+authRegisterBtn.addEventListener("click", () => runAuth("register"));
+authForm.addEventListener("submit", e => { e.preventDefault(); runAuth("login"); });
+
+// Log out: end the session, clear the chats from the screen, and show the sign-in screen again
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  const token = localStorage.getItem(SESSION_KEY);
+  if (token) {
+    try { await sb.rpc("logout_user", { p_token: token }); } catch {}
+  }
+  localStorage.removeItem(SESSION_KEY);
+  endChat();
+  document.body.classList.remove("authed");
+  authPassword.value = "";
+  clearAuthMessages();
+});
+
+// Already signed in? Skip straight to chat.
+(async () => {
+  const token = localStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  const { data: username } = await sb.rpc("check_session", { p_token: token });
+  if (username) enterChat(username);
+})();
+})();
+</script>
 </body>
 </html>
