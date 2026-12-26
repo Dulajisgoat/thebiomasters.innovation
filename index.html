@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#262926">
 <link rel="icon" type="image/png" sizes="64x64" href="images/icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-<title>BioSheild | Landing page</title>
+<title>BioShield | Landing page</title>
 <meta name="description" content="Monitor night-time light near mangrove coasts using satellite readings, AI reports and source checks.">
 
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Marcellus&display=swap" rel="stylesheet">
@@ -147,6 +147,13 @@ section:nth-of-type(even) .step{background:var(--stone)}
 .step p{font-size:clamp(.95rem,2vh,1.05rem);line-height:1.55;margin:0;max-width:none}
 .howto .app-pill{margin:0}
 
+/* ---------- Profile: quality of life list ---------- */
+.profile-list{list-style:none;padding:0;margin:0 0 clamp(14px,2.4vh,22px)}
+.profile-list li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:clamp(10px,1.8vh,16px) 0;border-bottom:1px solid var(--line);margin:0}
+.profile-list li:first-child{border-top:1px solid var(--line)}
+.profile-list li span:last-child{font-size:.92rem;color:var(--sage);font-weight:600}
+.profile-soon{font-family:Marcellus,Georgia,serif;font-size:clamp(1.1rem,2.4vh,1.3rem);margin:clamp(12px,2vh,18px) 0 0}
+
 /* ---------- Try the demo layout ---------- */
 .demo-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center}
 .demo-lead{margin-bottom:clamp(10px,2vh,18px)}
@@ -183,6 +190,7 @@ section:nth-of-type(even) .step{background:var(--stone)}
   .step-no{flex:0 0 auto}
   .step h3{flex:1 1 0;margin:4px 0 0}
   .step p{flex-basis:100%;margin:0}
+  .profile-list li{padding:10px 0}
 }
 /* Short screens (landscape phones, small windows): keep every section on one screen */
 @media(max-height:600px) and (min-width:701px){
@@ -195,7 +203,7 @@ section:nth-of-type(even) .step{background:var(--stone)}
 
 
 
-/* Chatbot for BioSheild: fits one screen, two columns */
+/* Chatbot for BioShield: fits one screen, two columns */
 #chatbot{min-height:100vh;min-height:100svh;display:flex;align-items:center}
 #chatbot .w{width:100%}
 #chatbot h2{margin-bottom:clamp(10px,2vh,18px)}
@@ -209,6 +217,7 @@ section:nth-of-type(even) .step{background:var(--stone)}
   #chatbot{min-height:0}
   .chatbot-grid{grid-template-columns:1fr;gap:20px}
 }
+
 
 /* Benefits mini card-deck (same pattern as the agencies deck, scaled down) */
 .cb-deck{
@@ -251,6 +260,14 @@ button.deck-arrow{flex:0 0 auto;width:52px;height:52px;min-height:0;padding:0;ma
 button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .deck-count{min-width:9ch;text-align:center;font-size:.95rem;font-weight:600;letter-spacing:.04em;margin:0;max-width:none;color:var(--bark)}
 
+/* Middle section: centred stack, sits a little lower on the screen */
+.about-mid{padding-top:clamp(96px,16vh,180px);text-align:center}
+.about-inner{display:flex;flex-direction:column;align-items:center}
+.about-inner p{margin-left:auto;margin-right:auto}
+.about-inner .app-pill{margin:clamp(14px,2.6vh,24px) 0 0}
+.img-placeholder{display:flex;align-items:center;justify-content:center;width:100%;max-width:640px;aspect-ratio:16/7;border-radius:16px;border:1px dashed var(--line);background:var(--paper);text-decoration:none;color:var(--sage);margin:0 0 clamp(20px,3.6vh,36px);transition:background .2s,border-color .2s}
+.img-placeholder:hover{background:var(--stone);border-color:var(--sage)}
+.img-placeholder span{font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -259,7 +276,7 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 <header>
 <div class="w">
 <nav>
-<b class="brand"><img src="images/icon.png" alt="" width="28" height="28">BioSheild</b>
+<b class="brand"><img src="images/icon.png" alt="" width="28" height="28">BioShield</b>
 <a href="#agencies">For agencies</a>
 <a href="#how">How it works</a>
 <a href="#try">Demo</a>
@@ -290,7 +307,7 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 <section class="deck-section">
 <div class="w">
 <h2 id="agencies">Made for marine agencies</h2>
-<p>Pick a card from the deck to see how BioSheild helps marine teams.</p>
+<p>Pick a card from the deck to see how BioShield helps marine teams.</p>
 
 <div class="deck-stage" id="deck">
 
@@ -300,7 +317,7 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 <div class="card-face" inert aria-hidden="true">
 <p class="card-no">Card 1 of 5</p>
 <h3 tabindex="-1">Choose where to look first</h3>
-<p class="card-text">No team can watch every stretch of coast at night. BioSheild helps you choose where to look first.</p>
+<p class="card-text">No team can watch every stretch of coast at night. BioShield helps you choose where to look first.</p>
 <button type="button" class="card-put">Put back in the deck</button>
 </div>
 </div>
@@ -407,10 +424,22 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 </div>
 </section>
 
-<!-- Screen: Chatbot for BioSheild -->
+<!-- Screen: About the chatbot -->
+<section id="about-chatbot" class="about-mid">
+<div class="w about-inner">
+<a class="img-placeholder" href="/images/index.html" aria-label="Open images">
+<span>Image placeholder</span>
+</a>
+<h2>BioShield Chatbot</h2>
+<p>A new assistant for night-time light near mangrove coasts. Ask about satellite readings or how the app works, and every answer lists the sources it used.</p>
+<a class="app-pill" href="#chatbot">Explore the new chatbot</a>
+</div>
+</section>
+
+<!-- Screen: Chatbot for BioShield -->
 <section id="chatbot">
 <div class="w">
-<h2>Chatbot for BioSheild</h2>
+<h2>Chatbot for BioShield</h2>
 <p>A chatbot that answers questions about night-time light near mangrove coasts, satellite readings and how the app works. Every answer lists the web sources it used, so you can check them before you rely on a figure.</p>
 
 <div class="chatbot-grid">
@@ -530,12 +559,32 @@ button.deck-arrow svg{display:block;width:22px;height:22px;fill:none;stroke:curr
 </div>
 </section>
 
+<!-- Screen: Accounts and profile -->
+<section id="accounts">
+<div class="w">
+<h2>Accounts</h2>
+<p>New users get their own username and password. Log out whenever you like, then log back in at any time with the same details.</p>
+
+
+<div class="box">
+<h3>Your profile</h3>
+<p>Your profile holds your settings and features.</p>
+<h3 style="font-size:1.15rem;margin-bottom:14px">Quality of Life</h3>
+<ul class="profile-list">
+<li><span>Dark and light mode switcher</span><span>Included</span></li>
+<li><span>Snow theme, on or off</span><span>Included</span></li>
+</ul>
+<p class="profile-soon"><b>New features are incoming in your profile.</b></p>
+</div>
+</div>
+</section>
+
 <!-- Screen 4: try the demo -->
 <section>
 <div class="w demo-grid">
 <div class="demo-copy">
 <h2 id="try">Try the demo</h2>
-<p class="demo-lead">This is only a demo. It shows how the BioSheild app at <code>/app</code> looks and works, using made-up sample sites. Nothing is sent to any agency.</p>
+<p class="demo-lead">This is only a demo. It shows how the BioShield app at <code>/app</code> looks and works, using made-up sample sites. Nothing is sent to any agency.</p>
 <ol class="demo-steps">
 <li><b>Load readings.</b> Upload a CSV with site, before and now columns, or use the sample sites.</li>
 <li><b>Pick a site.</b> It is flagged if it is at least 30% brighter and at least 1 nW/cm²/sr.</li>
